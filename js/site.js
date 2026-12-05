@@ -9,17 +9,20 @@ document.addEventListener('click',e=>{if(menuPanel.classList.contains('open')&&!
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){setMenu(false);closeModal()}});
 
 let activeType='',activeOp='Ambas'; const typeSelect=document.getElementById('typeSelect');
-function selectType(type,scroll=false){activeType=(type&&activeType===type)?'':type;typeSelect.value=activeType;document.querySelectorAll('.cat').forEach(c=>{const on=!!activeType&&c.dataset.type===activeType;c.classList.toggle('active',on);c.setAttribute('aria-pressed',on?'true':'false')});filterCards();if(scroll)document.getElementById('destacadas').scrollIntoView({behavior:'smooth'})}
+function syncAllButtons(){const on=!activeType&&(!activeOp||activeOp==='Ambas');document.querySelectorAll('[data-show-all]').forEach(b=>{b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false')})}
+function selectType(type,scroll=false){activeType=(type&&activeType===type)?'':type;typeSelect.value=activeType;document.querySelectorAll('.cat').forEach(c=>{const on=!!activeType&&c.dataset.type===activeType;c.classList.toggle('active',on);c.setAttribute('aria-pressed',on?'true':'false')});syncAllButtons();filterCards();if(scroll)document.getElementById('destacadas').scrollIntoView({behavior:'smooth'})}
 document.querySelectorAll('.cat').forEach(c=>c.addEventListener('click',()=>selectType(c.dataset.type,true)));
 typeSelect.addEventListener('change',()=>{activeType='';selectType(typeSelect.value,false)});
-function syncOpButtons(){document.querySelectorAll('[data-op]').forEach(x=>{const on=x.dataset.op===activeOp;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false')});document.querySelectorAll('[data-set-op]').forEach(x=>{const on=x.dataset.setOp===activeOp;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false')})}
+function syncOpButtons(){document.querySelectorAll('[data-op]').forEach(x=>{const on=x.dataset.op===activeOp;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false')});document.querySelectorAll('[data-set-op]').forEach(x=>{const on=x.dataset.setOp===activeOp;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false')});syncAllButtons()}
 function setActiveOp(op){activeOp=(op&&op!=='Ambas'&&activeOp===op)?'Ambas':(op||'Ambas');syncOpButtons();filterCards();}
 document.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click',()=>setActiveOp(b.dataset.op)));
 function updateStatus(){}
 function filterCards(){document.querySelectorAll('.card').forEach(card=>{const okType=!activeType||card.dataset.cardType===activeType;const okOp=activeOp==='Ambas'||!activeOp||card.dataset.cardOp.includes(activeOp);card.style.display=(okType&&okOp)?'':'none';});}
 document.getElementById('searchBtn').addEventListener('click',()=>{filterCards();const target=activeType?[...document.querySelectorAll('.property-type-group')].find(group=>group.dataset.propertyType===activeType&&group.style.display!=='none'):null;(target||document.getElementById('destacadas')).scrollIntoView({behavior:'smooth'})});
 setActiveOp('Ambas');
-const viewAll=document.getElementById('viewAll');if(viewAll)viewAll.addEventListener('click',()=>{if(activeType)selectType(activeType,false);if(activeOp!=='Ambas')setActiveOp(activeOp);window.scrollTo({top:document.getElementById('destacadas').offsetTop-60,behavior:'smooth'})});
+function resetCatalog(){activeType='';activeOp='Ambas';typeSelect.value='';document.querySelectorAll('.cat').forEach(c=>{c.classList.remove('active');c.setAttribute('aria-pressed','false')});syncOpButtons();filterCards()}
+document.querySelectorAll('[data-show-all]').forEach(b=>b.addEventListener('click',()=>{resetCatalog();setMenu(false);if(b.dataset.showAll==='menu')document.getElementById('destacadas').scrollIntoView({behavior:'smooth'})}));
+const viewAll=document.getElementById('viewAll');if(viewAll)viewAll.addEventListener('click',()=>{resetCatalog();document.getElementById('destacadas').scrollIntoView({behavior:'smooth'})});
 const modal=document.getElementById('tasacionModal');
 const tasacionForm=document.getElementById('tasacionForm');
 const sendTasacion=document.getElementById('sendTasacion');
@@ -92,7 +95,8 @@ filterCards=function(){
   let visible=0;
   document.querySelectorAll('.card').forEach(card=>{
     const okType=!activeType||card.dataset.cardType===activeType;
-    const okOp=activeOp==='Ambas'||!activeOp||card.dataset.cardOp.includes(activeOp);
+    const panelOp=card.closest('.operation-panel')?.dataset.panelOp;
+    const okOp=activeOp==='Ambas'||!activeOp||(panelOp?panelOp===activeOp:card.dataset.cardOp.includes(activeOp));
     const show=okType&&okOp;
     card.style.display=show?'':'none';
     if(show)visible++;
@@ -156,11 +160,11 @@ function groupHtml(type, rows){
   const label=rows.length===1?'1 propiedad':rows.length+' propiedades';
   return '<section class="property-type-group" data-property-type="'+esc(type)+'"><div class="property-type-head"><div class="property-type-title"><span class="property-type-kicker">TIPO DE PROPIEDAD</span><h4>'+esc(type)+'</h4></div><span class="property-type-count">'+label+'</span></div><div class="operation-grid property-type-grid">'+rows.map(cardHtml).join("")+'</div></section>';
 }
-function panelHtml(title, rows){
+function panelHtml(title, rows, operation){
   const groups=TYPE_ORDER.map(type=>groupHtml(type, rows.filter(row=>row.property_type===type))).filter(html=>html.includes('class="card"')).join("");
   if(!groups) return "";
   const label=rows.length===1?'1 propiedad':rows.length+' propiedades';
-  return '<section class="operation-panel"><div class="operation-panel-head"><div class="operation-panel-title"><h3>'+esc(title)+'</h3></div><span class="operation-count">'+label+'</span></div>'+groups+'</section>';
+  return '<section class="operation-panel" data-panel-op="'+esc(operation)+'"><div class="operation-panel-head"><div class="operation-panel-title"><h3>'+esc(title)+'</h3></div><span class="operation-count">'+label+'</span></div>'+groups+'</section>';
 }
 async function loadRemoteCatalog(){
   try{
@@ -174,10 +178,10 @@ async function loadRemoteCatalog(){
       propertyDetails[row.id]={title:row.title,location:row.location,price:row.price_label,operation:String(row.operation||"").toUpperCase(),contract:row.contract,phone:row.phone,whatsapp:row.whatsapp,description:row.description,features:row.features||[]};
     });
     const sales=data.filter(row=>row.operation==="Venta"||row.operation==="Venta Alquiler");
-    const rentals=data.filter(row=>row.operation==="Alquiler");
+    const rentals=data.filter(row=>row.operation==="Alquiler"||row.operation==="Venta Alquiler");
     const cards=document.getElementById("cards");
     if(!cards) return;
-    cards.innerHTML=panelHtml("Propiedades en venta", sales)+panelHtml("Propiedades en alquiler", rentals);
+    cards.innerHTML=panelHtml("Propiedades en venta", sales,"Venta")+panelHtml("Propiedades en alquiler", rentals,"Alquiler");
     bindSliders();
     bindActions();
     filterCards();
