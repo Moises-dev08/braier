@@ -986,6 +986,10 @@ h1.brand-title-single{margin:0}
 .top-social-link.is-youtube img,.top-social-link.is-tiktok img{object-fit:contain}
 .top-social-link.is-facebook img{border-radius:10px}
 .menu-panel button[data-set-op].active{background:rgba(20,63,83,.16);color:#102f3d;box-shadow:inset 0 0 0 1px rgba(20,63,83,.2)}
+.menu-panel button[data-show-all].active{background:rgba(20,63,83,.16);color:#102f3d;box-shadow:inset 0 0 0 1px rgba(20,63,83,.2)}
+.search-panel .all-properties{display:block;width:100%;min-height:44px;margin:0 0 8px;border:0;border-radius:12px;background:#476069;color:#f4f7f7;font-size:15px;font-weight:740;text-transform:uppercase;cursor:pointer}
+.search-panel .all-properties.active{background:#edf3f3;color:#183d4a}
+.search-panel .all-properties.active:after{content:"✓";margin-left:7px;font-size:12px}
 @media(max-width:620px){
   .top-social{gap:12px;min-height:56px;padding:8px 12px}
   .top-social-link{width:36px;height:36px;flex-basis:36px;border-radius:10px}
