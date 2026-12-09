@@ -16,9 +16,11 @@ const USD_TO_ARS_FOR_SORT = 1400;
 export function esc(value){return String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 export function norm(value){return String(value ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();}
 
+// En una constante para que la función de vista previa (netlify/edge-functions) no intente empaquetar esta librería.
+const SUPABASE_JS="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/+esm";
 let clientPromise=null;
 async function client(){
-  if(!clientPromise) clientPromise=import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/+esm").then(({createClient})=>createClient(SUPABASE_URL,SUPABASE_KEY));
+  if(!clientPromise) clientPromise=import(SUPABASE_JS).then(({createClient})=>createClient(SUPABASE_URL,SUPABASE_KEY));
   return clientPromise;
 }
 

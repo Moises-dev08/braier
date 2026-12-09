@@ -1,6 +1,10 @@
 [build]
   publish = "."
 
+# Fotos de Supabase que la vista previa de WhatsApp achica con el servicio de imágenes de Netlify
+[images]
+  remote_images = ["https://mgoffihhtcnksdhsqpyp\\.supabase\\.co/storage/.*"]
+
 [[headers]]
   for = "/admin/*"
   [headers.values]
@@ -22,6 +26,7 @@
   from = "/"
   to = "/propiedad/:id"
   status = 301
+  force = true
   query = {propiedad = ":id"}
 
 # Página propia por propiedad: /propiedad/ID
