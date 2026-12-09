@@ -16,3 +16,16 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Link viejo del CRM (/?propiedad=ID) → página propia
+[[redirects]]
+  from = "/"
+  to = "/propiedad/:id"
+  status = 301
+  query = {propiedad = ":id"}
+
+# Página propia por propiedad: /propiedad/ID
+[[redirects]]
+  from = "/propiedad/*"
+  to = "/propiedad.html"
+  status = 200

@@ -1,0 +1,166 @@
+// Datos del catálogo: lee Supabase y arma "fichas para el cliente".
+// No escribe nada en la base. Lo usan la portada (site.js) y la página de cada propiedad (propiedad.js).
+import {SUPABASE_URL, SUPABASE_KEY} from "./config.js";
+
+export const WHATSAPP = "543517191888";
+export const PHONE_LABEL = "+54 351 719 1888";
+export const TYPE_ORDER = ["Departamentos","Casas","Locales","Terrenos","Galpones","Predios"];
+export const OPS = ["Venta","Alquiler","Temporal"];
+export const OP_LABEL = {Venta:"Venta", Alquiler:"Alquiler", Temporal:"Temporario"};
+export const TYPE_ICON = {Casas:"cat-casas",Departamentos:"cat-departamentos",Locales:"cat-locales",Terrenos:"cat-terrenos",Galpones:"cat-galpones",Predios:"cat-predios"};
+const TYPE_SINGULAR = {Casas:"Casa",Departamentos:"Departamento",Locales:"Local comercial",Terrenos:"Terreno",Galpones:"Nave industrial",Predios:"Predio"};
+const NOT_AVAILABLE = /alquilad|reservad|vendid/i;
+// Solo para ordenar por precio cuando se mezclan pesos y dólares (no se muestra en ningún lado).
+const USD_TO_ARS_FOR_SORT = 1400;
+
+export function esc(value){return String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+export function norm(value){return String(value ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();}
+
+let clientPromise=null;
+async function client(){
+  if(!clientPromise) clientPromise=import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/+esm").then(({createClient})=>createClient(SUPABASE_URL,SUPABASE_KEY));
+  return clientPromise;
+}
+
+// ---------- Precios ----------
+export function parsePrice(label){
+  const text=String(label ?? "").trim();
+  if(!text || /consultar/i.test(text)) return {amount:null,currency:null};
+  const currency=/u\$?s|usd|us\$|d[oó]lar/i.test(text)?"USD":"ARS";
+  const match=text.match(/\d[\d.,]*/);
+  if(!match) return {amount:null,currency:null};
+  const amount=Number(match[0].replace(/[.,](?=\d{3}(\D|$))/g,"").replace(",","."));
+  return Number.isFinite(amount)&&amount>0?{amount,currency}:{amount:null,currency:null};
+}
+export function priceLabel(label){
+  const text=String(label ?? "").trim();
+  if(!text) return "Consultar precio";
+  // "740000" o "1.100.000" sin signo → "$740.000"
+  if(/^\d[\d.]*$/.test(text)){
+    const n=Number(text.replace(/\./g,""));
+    return Number.isFinite(n)?"$"+n.toLocaleString("es-AR"):text;
+  }
+  return text;
+}
+export function sortValue(offer){
+  if(!offer||offer.amount==null) return null;
+  return offer.currency==="USD"?offer.amount*USD_TO_ARS_FOR_SORT:offer.amount;
+}
+
+// ---------- Textos para el cliente (sin códigos internos de unidad) ----------
+const UNIT_SEGMENT=/^(ph\s?\d+|mini-?loft\s?\d+|\d{1,2}|\d{1,2}[a-z]|\d\.º\s?[a-z]|\d[a-z](\s?\+\s?\d[a-z])+.*|unidad.*)$/i;
+export function cleanLocation(location){
+  return String(location ?? "")
+    .replace(/📍/gu,"")
+    .replace(/\((unidad|depto)[^)]*\)/gi,"")
+    .split(/\s*[·|]\s*/)
+    .map(part=>part.trim())
+    .filter(part=>part && !UNIT_SEGMENT.test(part))
+    .join(" · ");
+}
+function dormText(n){return n?(n+" dormitorio"+(n>1?"s":"")):"";}
+export function clientTitle(row, facts){
+  const raw=String(row.card_title||row.title||"").trim();
+  const [head, ...restParts]=raw.split(/\s*·\s*/);
+  let place=restParts.join(", ").replace(/,?\s*\d[a-z](\s*\+\s*\d[a-z])+/ig,"").trim();
+  const zona=facts.zona||"";
+  // ¿El título tiene un código de unidad? (Departamento 7, Mini-loft 12, Dúplex PH4, 3B, 4.º A, Local Cofico 1)
+  const CODE="(ph\\s?\\d+|\\d\\.º\\s?[a-z]|\\d{1,2}[a-z]?)";
+  const hasCode=!/dormitorio/i.test(head) && (new RegExp("^\\S+\\s+"+CODE+"(\\s|$)","i").test(head) || /\s\d{1,2}$/.test(head));
+  let title=head;
+  if(hasCode){
+    const first=head.split(/\s+/)[0];
+    const extra=head.replace(/^\S+\s*/,"").replace(new RegExp("^"+CODE+"(?=\\s|$)","i"),"").replace(/\s\d{1,2}$/,"").replace(/\bcofico\b/ig,"").replace(/\s{2,}/g," ").trim();
+    const base=row.property_type==="Locales"?"Local comercial":(/^d[uú]plex$/i.test(first)?"Dúplex":/^mini/i.test(first)?"Mini-loft":TYPE_SINGULAR[row.property_type]||first);
+    title=base+(facts.dorm&&row.property_type!=="Locales"?" de "+dormText(facts.dorm):"")+(extra?" "+extra:"");
+    if(facts.m2) title+=", "+facts.m2+" m²";
+  }
+  if(zona && place && !norm(place).includes(norm(zona.split("/")[0].trim())) && !norm(zona).includes(norm(place))) place+=", "+zona.split("/")[0].trim();
+  return place?title+" · "+place:title;
+}
+
+// ---------- Armado de fichas ----------
+function offersOf(row){
+  const co=row.commercial_offers&&typeof row.commercial_offers==="object"?row.commercial_offers:null;
+  const ops=co&&Object.keys(co).length?Object.keys(co).filter(op=>OPS.includes(op)):String(row.operation||"").split(/\s+/).filter(op=>OPS.includes(op));
+  return ops.map(op=>{
+    const data=co&&co[op]?co[op]:{};
+    const label=priceLabel(data.price_label|| (ops.length===1?row.price_label:"") || "");
+    const status=String(data.commercial_status||row.commercial_status||"Disponible");
+    const {amount,currency}=parsePrice(label);
+    return {op,label,status,available:!NOT_AVAILABLE.test(status),amount,currency,contract:data.contract||"",rowId:row.id};
+  });
+}
+function factsOf(row, facetRows){
+  const mine=facetRows.filter(f=>f.property_id===row.id);
+  const pick=key=>{for(const f of mine){if(f[key]!=null&&String(f[key]).trim()!=="") return String(f[key]).trim();} return "";};
+  const meta=(row.meta||[]).join(" ");
+  const num=(value,re)=>{const m=String(value||"").match(/\d+/);if(m) return Number(m[0]);const mm=meta.match(re);return mm?Number(mm[1]):null;};
+  return {
+    zona:pick("zona"),
+    dorm:num(pick("dormitorios"),/(\d+)\s*dormitorio/i),
+    banos:num(pick("banos"),/(\d+)\s*baño/i),
+    m2:num(pick("sup_cubierta"),/(\d+)\s*m²/i),
+    cochera:/^(s[ií]|\d)/i.test(pick("cochera"))||/cochera/i.test(meta),
+  };
+}
+function mergeKey(row){return norm(row.property_type)+"|"+norm(row.card_title).replace(/\s+/g," ");}
+
+export function buildListings(rows, facetRows=[]){
+  const groups=new Map();
+  rows.forEach(row=>{
+    const key=mergeKey(row);
+    if(!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(row);
+  });
+  const listings=[];
+  groups.forEach(group=>{
+    // Solo se unen fichas iguales si son de operaciones distintas (ej. misma casa en venta y en alquiler).
+    const opsSeen=new Set(); const mergeable=[]; const separate=[];
+    group.forEach(row=>{const ops=offersOf(row).map(o=>o.op);if(ops.some(op=>opsSeen.has(op))) separate.push([row]); else {ops.forEach(op=>opsSeen.add(op));mergeable.push(row);}});
+    [mergeable,...separate].filter(g=>g.length).forEach(set=>{
+      const byPhotos=[...set].sort((a,b)=>(b.braier_property_images||[]).length-(a.braier_property_images||[]).length);
+      const main=byPhotos[0];
+      const facts=factsOf(main,facetRows);
+      set.forEach(r=>{const f=factsOf(r,facetRows);for(const k of Object.keys(facts)) if(!facts[k]&&f[k]) facts[k]=f[k];});
+      const seen=new Set(); const images=[];
+      byPhotos.forEach(r=>[...(r.braier_property_images||[])].sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).forEach(img=>{if(img.url&&!seen.has(img.url)){seen.add(img.url);images.push(img);}}));
+      const offers=OPS.flatMap(op=>set.flatMap(offersOf).filter(o=>o.op===op).slice(0,1));
+      const badges=[...new Set(set.flatMap(r=>r.badges||[]).filter(b=>!/alquilad|reservad|vendid/i.test(b)))];
+      listings.push({
+        id:main.id, ids:set.map(r=>r.id), raw:main, rows:set,
+        type:main.property_type, title:clientTitle(main,facts), rawTitle:main.card_title||main.title||"",
+        location:cleanLocation(main.location), facts, images, offers, badges,
+        available:offers.some(o=>o.available),
+        note:main.note||"", sort:Math.min(...set.map(r=>r.sort_order??999)),
+        created:Math.max(...set.map(r=>Date.parse(r.created_at)||0)),
+        description:main.description||"", features:main.features||[], meta:main.meta||[],
+        contract:set.map(r=>r.contract).filter(Boolean)[0]||"",
+      });
+    });
+  });
+  listings.forEach(l=>{l.search=norm([l.title,l.rawTitle,l.location,l.raw.location,l.facts.zona,l.type,TYPE_SINGULAR[l.type],l.meta.join(" "),l.offers.map(o=>OP_LABEL[o.op]).join(" ")].join(" "));});
+  return listings.sort((a,b)=>a.sort-b.sort);
+}
+
+export async function fetchListings(){
+  const supabase=await client();
+  const [props,facets]=await Promise.all([
+    supabase.from("braier_properties").select("*, braier_property_images(url,alt,sort_order)").eq("published",true).order("sort_order"),
+    supabase.rpc("braier_web_facets").then(r=>r,()=>({data:[]})),
+  ]);
+  if(props.error) throw props.error;
+  const rows=(props.data||[]).filter(r=>r.catalog_archived!==true);
+  return buildListings(rows, Array.isArray(facets.data)?facets.data:[]);
+}
+
+export function offerFor(listing, op){
+  if(op&&op!=="Todas") return listing.offers.find(o=>o.op===op)||null;
+  return listing.offers.find(o=>o.available)||listing.offers[0]||null;
+}
+export function propertyUrl(listing){return "/propiedad/"+encodeURIComponent(listing.id);}
+export function waLink(text){return "https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(text);}
+export function placeholderHtml(type, label="Fotos próximamente"){
+  const icon=TYPE_ICON[type]||"cat-departamentos";
+  return '<div class="photo-placeholder"><img alt="" src="/media/ui/'+icon+'.png"/><span>'+esc(label)+'</span></div>';
+}
