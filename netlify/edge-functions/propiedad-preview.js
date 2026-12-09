@@ -5,7 +5,7 @@
 import {buildListings, OP_LABEL, esc} from "../../js/catalog-core.js";
 import {SUPABASE_URL, SUPABASE_KEY} from "../../js/config.js";
 
-const SITE = "https://www.braierpropiedades.com";
+const SITE = "https://braierpropiedades.com"; // dominio principal (www redirige acá)
 const TIMEOUT_MS = 2500;
 
 function get(path, signal){
