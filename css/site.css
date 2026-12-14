@@ -1138,3 +1138,16 @@ h1.brand-title-single{margin:0}
   .similar-grid{grid-template-columns:1fr 1fr;gap:10px}
   .back-btn{width:42px;height:42px;font-size:28px}
 }
+
+
+/* V51 - frase en el encabezado, invitación a propietarios y fondo abstracto (dic 2026) */
+.brand-text{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.brand-text .brand-name{margin:0}
+.brand-tagline{display:block;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(226,238,244,.74);white-space:nowrap;line-height:1}
+.top-social{flex-wrap:wrap;row-gap:6px;padding-bottom:9px}
+.top-social-cta{flex:0 0 100%;text-align:center;font-size:13px;line-height:1.25;color:#3b4c57;text-decoration:none;letter-spacing:.01em}
+.top-social-cta strong{color:#143f53;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.brand-tagline{font-size:9px;letter-spacing:.1em;display:flex;flex-direction:column;align-items:center;gap:4px}.brand-tagline .tg-sep{display:none}.brand-text{gap:4px}.top-social-cta{font-size:12px}}
+/* fondo abstracto suave en grises y azules, más oscuro arriba */
+#destacadas.section::before{background-size:cover!important;background-position:center top!important;filter:blur(22px) saturate(.9) brightness(1)!important;transform:scale(1.06)!important;opacity:1!important}
+#destacadas.section::after{background:linear-gradient(180deg,rgba(14,32,42,.66) 0%,rgba(20,44,58,.45) 10%,rgba(30,56,72,.24) 25%,rgba(236,242,246,.06) 50%,rgba(240,245,248,.10) 70%,rgba(244,248,250,.30) 100%)!important}

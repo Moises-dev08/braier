@@ -90,7 +90,7 @@ function offersOf(row){
     const label=priceLabel(data.price_label|| (ops.length===1?row.price_label:"") || "");
     const status=String(data.commercial_status||row.commercial_status||"Disponible");
     const {amount,currency}=parsePrice(label);
-    return {op,label,status,available:!NOT_AVAILABLE.test(status),amount,currency,contract:data.contract||"",rowId:row.id};
+    return {op,label,status,available:!NOT_AVAILABLE.test(status),amount,currency,contract:data.contract||"",rowId:row.id,description:data.description||row.description||"",features:Array.isArray(data.features)?data.features:[],meta:Array.isArray(data.meta)?data.meta:[]};
   });
 }
 function factsOf(row, facetRows){
@@ -129,7 +129,7 @@ export function buildListings(rows, facetRows=[]){
       byPhotos.forEach(r=>[...(r.braier_property_images||[])].sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).forEach(img=>{if(img.url&&!seen.has(img.url)){seen.add(img.url);images.push(img);}}));
       const offers=OPS.flatMap(op=>set.flatMap(offersOf).filter(o=>o.op===op).slice(0,1));
       const badges=[...new Set(set.flatMap(r=>r.badges||[]).filter(b=>!/alquilad|reservad|vendid/i.test(b)))];
-      listings.push({
+      const base={
         id:main.id, ids:set.map(r=>r.id), raw:main, rows:set,
         type:main.property_type, title:clientTitle(main,facts), rawTitle:main.card_title||main.title||"",
         location:cleanLocation(main.location), facts, images, offers, badges,
@@ -138,7 +138,20 @@ export function buildListings(rows, facetRows=[]){
         created:Math.max(...set.map(r=>Date.parse(r.created_at)||0)),
         description:main.description||"", features:main.features||[], meta:main.meta||[],
         contract:set.map(r=>r.contract).filter(Boolean)[0]||"",
-      });
+      };
+      // Una ficha por operación: si la propiedad está en venta y en alquiler, se muestran dos fichas separadas.
+      // La primera conserva los ids viejos, así los links que ya se compartieron siguen funcionando.
+      if(offers.length>1){
+        const claimed=new Set();
+        offers.forEach((o,i)=>{
+          const id=main.id+"~"+o.op.toLowerCase();
+          const mine=[o.rowId].filter(r=>!claimed.has(r)); mine.forEach(r=>claimed.add(r));
+          const rest=i===offers.length-1?base.ids.filter(r=>!claimed.has(r)):[];
+          listings.push({...base,id,ids:[id,...mine,...rest],offers:[o],available:o.available,
+            description:o.description||base.description,features:o.features.length?o.features:base.features,meta:o.meta.length?o.meta:base.meta,
+            contract:o.contract||base.contract});
+        });
+      } else listings.push(base);
     });
   });
   listings.forEach(l=>{l.search=norm([l.title,l.rawTitle,l.location,l.raw.location,l.facts.zona,l.type,TYPE_SINGULAR[l.type],l.meta.join(" "),l.offers.map(o=>OP_LABEL[o.op]).join(" ")].join(" "));});
