@@ -10,8 +10,26 @@ export const OP_LABEL = {Venta:"Venta", Alquiler:"Alquiler", Temporal:"Temporari
 export const TYPE_ICON = {Casas:"cat-casas",Departamentos:"cat-departamentos",Locales:"cat-locales",Terrenos:"cat-terrenos",Galpones:"cat-galpones",Predios:"cat-predios"};
 const TYPE_SINGULAR = {Casas:"Casa",Departamentos:"Departamento",Locales:"Local comercial",Terrenos:"Terreno",Galpones:"Nave industrial",Predios:"Predio"};
 const NOT_AVAILABLE = /alquilad|reservad|vendid/i;
+// Estado sin confirmar en el CRM: la web no lo muestra (el CRM manda; lo dudoso no se publica).
+const HIDDEN_STATUS = /confirmar/i;
+// Barrios que tilda cada botón atajo (los mismos que en el CRM).
+export const ZONA_GRUPOS = {
+  Noroeste: ["Valle Escondido","Cerro de las Rosas","Urca","Villa Belgrano","Las Palmas"],
+  Centro: ["Centro","General Paz","Güemes","Nueva Córdoba","Cofico","Alta Córdoba"],
+  Sur: ["Manantiales","Docta","Zona Sur / Quintas de los Nores","O'Higgins"],
+};
 // Solo para ordenar por precio cuando se mezclan pesos y dólares (no se muestra en ningún lado).
-const USD_TO_ARS_FOR_SORT = 1400;
+// Arranca en un valor de respaldo y se actualiza con la cotización del día (dólar blue, venta).
+let usdToArs = 1400;
+export async function loadUsdRate(){
+  try{
+    const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),2500);
+    const r=await fetch("https://dolarapi.com/v1/dolares/blue",{signal:ctrl.signal}); clearTimeout(t);
+    const v=Number((await r.json()).venta);
+    if(Number.isFinite(v)&&v>100){usdToArs=v;return true;}
+  }catch{ /* queda el valor de respaldo */ }
+  return false;
+}
 
 export function esc(value){return String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 export function norm(value){return String(value ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();}
@@ -46,7 +64,7 @@ export function priceLabel(label){
 }
 export function sortValue(offer){
   if(!offer||offer.amount==null) return null;
-  return offer.currency==="USD"?offer.amount*USD_TO_ARS_FOR_SORT:offer.amount;
+  return offer.currency==="USD"?offer.amount*usdToArs:offer.amount;
 }
 
 // ---------- Textos para el cliente (sin códigos internos de unidad) ----------
@@ -83,6 +101,9 @@ export function clientTitle(row, facts){
 
 // ---------- Armado de fichas ----------
 function offersOf(row){
+  return allOffersOf(row).filter(o=>!HIDDEN_STATUS.test(o.status));
+}
+function allOffersOf(row){
   const co=row.commercial_offers&&typeof row.commercial_offers==="object"?row.commercial_offers:null;
   const ops=co&&Object.keys(co).length?Object.keys(co).filter(op=>OPS.includes(op)):String(row.operation||"").split(/\s+/).filter(op=>OPS.includes(op));
   return ops.map(op=>{
@@ -109,6 +130,8 @@ function factsOf(row, facetRows){
 function mergeKey(row){return norm(row.property_type)+"|"+norm(row.card_title).replace(/\s+/g," ");}
 
 export function buildListings(rows, facetRows=[]){
+  // Fuera lo que en el CRM está "A confirmar" (si todas sus operaciones lo están).
+  rows=rows.filter(r=>{const all=allOffersOf(r);return !(all.length&&all.every(o=>HIDDEN_STATUS.test(o.status)));});
   const groups=new Map();
   rows.forEach(row=>{
     const key=mergeKey(row);
@@ -174,6 +197,15 @@ export function offerFor(listing, op){
   return listing.offers.find(o=>o.available)||listing.offers[0]||null;
 }
 export function propertyUrl(listing){return "/propiedad/"+encodeURIComponent(listing.id);}
+// Deja la consulta en el CRM (Personas, origen "Web") sin frenar al cliente:
+// se manda en segundo plano y, aunque falle, igual se abre WhatsApp.
+export function sendContact(data){
+  try{
+    return fetch(SUPABASE_URL+"/rest/v1/rpc/braier_web_contacto",{method:"POST",keepalive:true,
+      headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({p:data})}).then(r=>r.ok,()=>false);
+  }catch{return Promise.resolve(false);}
+}
 export function waLink(text){return "https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(text);}
 export function placeholderHtml(type, label="Fotos próximamente"){
   const icon=TYPE_ICON[type]||"cat-departamentos";

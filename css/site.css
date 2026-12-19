@@ -1151,3 +1151,12 @@ h1.brand-title-single{margin:0}
 /* fondo abstracto suave en grises y azules, más oscuro arriba */
 #destacadas.section::before{background-size:cover!important;background-position:center top!important;filter:blur(22px) saturate(.9) brightness(1)!important;transform:scale(1.06)!important;opacity:1!important}
 #destacadas.section::after{background:linear-gradient(180deg,rgba(14,32,42,.66) 0%,rgba(20,44,58,.45) 10%,rgba(30,56,72,.24) 25%,rgba(236,242,246,.06) 50%,rgba(240,245,248,.10) 70%,rgba(244,248,250,.30) 100%)!important}
+
+/* Consulta por WhatsApp desde la ficha */
+body.consult-open .whatsapp{display:none!important}
+.consult-modal{width:min(460px,100%)}
+.consult-modal h3{font-size:26px}
+.consult-modal .modal-actions{flex-wrap:wrap}
+.consult-go{background:#1f9d55!important}
+.consult-skip{display:block;text-align:center;margin-top:14px;font-size:14px;color:var(--mid);text-decoration:underline}
+@media (max-width:560px){.consult-modal .modal-grid{grid-template-columns:1fr}.consult-modal .modal-actions button{flex:1}}

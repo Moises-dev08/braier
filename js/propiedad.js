@@ -1,4 +1,4 @@
-import {fetchListings, OP_LABEL, PHONE_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml} from "./catalog-core.js";
+import {fetchListings, OP_LABEL, PHONE_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact} from "./catalog-core.js";
 
 const root=document.getElementById("detail");
 function idFromUrl(){
@@ -45,14 +45,14 @@ function render(l, all){
   const desc=(offers.map(o=>OP_LABEL[o.op]+" "+o.label).join(" · ")+". "+l.location).slice(0,160);
   setMeta("description",desc); setMeta("og:title",l.title,"property"); setMeta("og:description",desc,"property"); setMeta("og:url",location.origin+propertyUrl(l),"property");
   if(images[0]) setMeta("og:image",new URL(images[0].url,location.origin).href,"property");
-  let canon=document.querySelector('link[rel="canonical"]');if(!canon){canon=document.createElement("link");canon.rel="canonical";document.head.appendChild(canon);}canon.href="https://www.braierpropiedades.com"+propertyUrl(l);
+  let canon=document.querySelector('link[rel="canonical"]');if(!canon){canon=document.createElement("link");canon.rel="canonical";document.head.appendChild(canon);}canon.href=location.origin+propertyUrl(l);
 
   const facts=[];
   if(l.facts.dorm&&l.type!=="Locales")facts.push(["Dormitorios",l.facts.dorm]);
   if(l.facts.banos)facts.push(["Baños",l.facts.banos]);
   if(l.facts.m2)facts.push(["Superficie",l.facts.m2+" m²"]);
   if(l.facts.cochera)facts.push(["Cochera","Sí"]);
-  if(l.facts.zona)facts.push(["Zona",l.facts.zona]);
+  if(l.facts.zona&&l.facts.zona!=="Otra")facts.push(["Barrio",l.facts.zona]);
   const gallery=images.length
     ?'<div class="detail-gallery"><button class="detail-main" type="button" aria-label="Ver fotos en grande"><img id="mainPhoto" alt="'+esc(images[0].alt||l.title)+'" src="'+esc(images[0].url)+'"><span class="detail-count">1 / '+images.length+'</span></button>'
       +(images.length>1?'<div class="detail-thumbs">'+images.map((img,i)=>'<button type="button" class="detail-thumb'+(i?'':' active')+'" data-i="'+i+'" aria-label="Foto '+(i+1)+'"><img alt="" src="'+esc(img.url)+'" loading="lazy"></button>').join("")+'</div>':'')+'</div>'
@@ -78,7 +78,7 @@ function render(l, all){
         +(l.note?'<p class="detail-note">'+esc(l.note)+'</p>':'')
         +(facts.length?'<dl class="detail-facts">'+facts.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl>':'')
         +(l.contract?'<p class="detail-contract">'+esc(l.contract)+'</p>':'')
-        +'<a class="property-contact" href="'+waLink(waText)+'" target="_blank" rel="noopener">Consultar por WhatsApp · '+esc(PHONE_LABEL)+'</a>'
+        +'<a class="property-contact" id="consultBtn" href="'+waLink(waText)+'" target="_blank" rel="noopener">Consultar por WhatsApp · '+esc(PHONE_LABEL)+'</a>'
         +'<button class="detail-share" type="button">Compartir esta propiedad</button>'
       +'</div></aside>'
     +'</div>'
@@ -103,6 +103,8 @@ function render(l, all){
     area.addEventListener("touchstart",e=>{startX=e.touches[0].clientX},{passive:true});
     area.addEventListener("touchend",e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>35){const n=index+(dx<0?1:-1);box.hidden?show(n):boxShow(n);}startX=null;},{passive:true});
   });
+  // Consulta: antes de abrir WhatsApp pide nombre y WhatsApp, y la deja anotada en el CRM.
+  bindConsult(l, waText);
   // Compartir
   root.querySelector(".detail-share").addEventListener("click",async e=>{
     const url=location.origin+propertyUrl(l);
@@ -110,6 +112,45 @@ function render(l, all){
       if(navigator.share){await navigator.share({title:l.title,text:l.title+" · Braier Propiedades",url});return;}
       await navigator.clipboard.writeText(url); e.target.textContent="Link copiado ✓";
     }catch{ /* el usuario canceló */ }
+  });
+}
+
+// ---------- Consulta (queda en el CRM como lead "Web" vinculado a esta propiedad) ----------
+const SAVED="braier-contacto";
+function bindConsult(l, waText){
+  const btn=root.querySelector("#consultBtn"); if(!btn) return;
+  const offer=l.offers.find(o=>o.available)||l.offers[0]||{};
+  const wrap=document.createElement("div");
+  wrap.className="modal-backdrop"; wrap.id="consultModal"; wrap.setAttribute("role","dialog"); wrap.setAttribute("aria-modal","true"); wrap.setAttribute("aria-labelledby","consultTitle");
+  wrap.innerHTML='<div class="modal consult-modal"><h3 id="consultTitle">Consultá por esta propiedad</h3>'
+    +'<p>Dejanos tu nombre y tu WhatsApp así te respondemos más rápido.</p>'
+    +'<form id="consultForm"><div class="modal-grid">'
+    +'<div class="field"><label for="cName">Nombre</label><input id="cName" name="nombre" autocomplete="name" placeholder="Tu nombre" required></div>'
+    +'<div class="field"><label for="cPhone">Tu WhatsApp</label><input id="cPhone" name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="351…" required></div>'
+    +'</div><p class="tasacion-error" id="consultError" hidden></p>'
+    +'<div class="modal-actions"><button class="secondary" type="button" id="consultClose">Cerrar</button><button class="primary consult-go" type="submit">Abrir WhatsApp</button></div>'
+    +'<a class="consult-skip" id="consultSkip" href="'+waLink(waText)+'" target="_blank" rel="noopener">Prefiero escribir directo por WhatsApp</a>'
+    +'</form></div>';
+  document.body.appendChild(wrap);
+  const form=wrap.querySelector("#consultForm"), err=wrap.querySelector("#consultError");
+  try{const saved=JSON.parse(localStorage.getItem(SAVED)||"{}");form.nombre.value=saved.nombre||"";form.telefono.value=saved.telefono||"";}catch{}
+  const close=()=>{wrap.classList.remove("open");document.body.classList.remove("menu-open","consult-open");};
+  const open=e=>{e.preventDefault();wrap.classList.add("open");document.body.classList.add("menu-open","consult-open");setTimeout(()=>(form.nombre.value?form.querySelector(".consult-go"):form.nombre).focus(),80);};
+  // El botón grande y el globito verde de WhatsApp de esta página abren lo mismo.
+  btn.addEventListener("click",open);
+  document.querySelector("a.whatsapp")?.addEventListener("click",open);
+  wrap.querySelector("#consultClose").addEventListener("click",close);
+  wrap.addEventListener("click",e=>{if(e.target===wrap)close();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wrap.classList.contains("open"))close();});
+  wrap.querySelector("#consultSkip").addEventListener("click",close);
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    const nombre=form.nombre.value.trim(), telefono=form.telefono.value.trim();
+    if(nombre.length<2||telefono.replace(/\D/g,"").length<6){err.hidden=false;err.textContent="Completá tu nombre y tu WhatsApp.";return;}
+    try{localStorage.setItem(SAVED,JSON.stringify({nombre,telefono}));}catch{}
+    sendContact({tipo:"consulta",nombre,telefono,property_id:offer.rowId||l.id,operation:offer.op||"",link:location.origin+propertyUrl(l)});
+    window.open(waLink("Hola Braier Propiedades, soy "+nombre+". Quisiera consultar por: "+l.title+" ("+location.origin+propertyUrl(l)+")"),"_blank","noopener");
+    close();
   });
 }
 

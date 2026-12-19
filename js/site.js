@@ -1,4 +1,4 @@
-import {fetchListings, TYPE_ORDER, OP_LABEL, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml} from "./catalog-core.js";
+import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate} from "./catalog-core.js";
 
 // Link viejo que mandaba el CRM: /?propiedad=ID → /propiedad/ID
 const legacyId=new URLSearchParams(location.search).get("propiedad");
@@ -56,11 +56,16 @@ function syncControls(){
 }
 
 // ---------- Filtros ----------
+// "Noroeste", "Centro" y "Sur" son atajos: tildan varios barrios. El resto es un barrio puntual.
+function inZona(barrio, sel){
+  const g=ZONA_GRUPOS[sel];
+  return g?g.some(b=>norm(b)===norm(barrio)):norm(barrio)===norm(sel);
+}
 function matches(l, ignoreAvailability){
   const offer=offerFor(l,state.op);
   if(state.op!=="Todas"&&!offer) return false;
   if(state.type&&l.type!==state.type) return false;
-  if(state.zona&&norm(l.facts.zona)!==norm(state.zona)) return false;
+  if(state.zona&&!inZona(l.facts.zona,state.zona)) return false;
   if(state.dorm&&!(l.facts.dorm>=state.dorm)) return false;
   if(state.q){const words=norm(state.q).split(/\s+/).filter(Boolean);if(!words.every(w=>l.search.includes(w))) return false;}
   if(state.max){
@@ -172,9 +177,14 @@ document.querySelectorAll("[data-show-all]").forEach(b=>b.addEventListener("clic
 async function loadCatalog(){
   try{
     listings=await fetchListings();
-    const zonas=[...new Set(listings.filter(l=>l.available).map(l=>l.facts.zona).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
-    zonaSelect.innerHTML='<option value="">Todas las zonas</option>'+zonas.map(z=>'<option value="'+esc(z)+'">'+esc(z)+'</option>').join("");
+    const zonas=[...new Set(listings.filter(l=>l.available).map(l=>l.facts.zona).filter(z=>z&&z!=="Otra"))].sort((a,b)=>a.localeCompare(b,"es"));
+    const atajos=Object.keys(ZONA_GRUPOS).filter(g=>zonas.some(z=>inZona(z,g)));
+    zonaSelect.innerHTML='<option value="">Todos los barrios</option>'
+      +(atajos.length?'<optgroup label="Atajos">'+atajos.map(g=>'<option value="'+esc(g)+'">'+esc(g)+' (todos)</option>').join("")+'</optgroup>':'')
+      +'<optgroup label="Barrios">'+zonas.map(z=>'<option value="'+esc(z)+'">'+esc(z)+'</option>').join("")+'</optgroup>';
     loaded=true; cards.classList.remove("is-loading"); render();
+    // Cotización del día para ordenar por precio mezclando pesos y dólares.
+    loadUsdRate().then(ok=>{if(ok&&(state.sort==="menor"||state.sort==="mayor"))render();});
     if(location.search&&location.hash!=="#destacadas"&&(state.q||state.type||state.op!=="Todas"))toCatalog();
   }catch(error){
     console.warn("No se pudo cargar el catálogo",error);
@@ -200,11 +210,10 @@ tasacionForm.addEventListener("submit",async event=>{
   if(fullName.length<2||phone.length<6){tasacionError.hidden=false;tasacionError.textContent="Completá nombre y teléfono.";return}
   sendTasacion.disabled=true; sendTasacion.textContent="Enviando…"; tasacionError.hidden=true;
   try{
-    const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/+esm");
-    const {SUPABASE_URL,SUPABASE_KEY}=await import("./config.js");
-    const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-    const {error}=await supabase.from("braier_appraisals").insert({full_name:fullName,phone,email,property_type:String(data.get("property_type")||"Casa"),location:String(data.get("location")||"").trim(),comment:String(data.get("comment")||"").trim()});
-    if(error) throw error;
+    // Queda en el CRM (Personas, origen "Web") y les llega un aviso al celular.
+    const ok=await sendContact({tipo:"tasacion",nombre:fullName,telefono:phone,email,
+      tipo_propiedad:String(data.get("property_type")||""),ubicacion:String(data.get("location")||"").trim(),mensaje:String(data.get("comment")||"").trim()});
+    if(!ok) throw new Error("no se pudo guardar");
     sendTasacion.textContent="Enviado ✓";
   }catch(error){
     console.warn(error); sendTasacion.disabled=false; sendTasacion.textContent="Solicitar tasación";
@@ -217,6 +226,9 @@ const ownerLeadForm=el("ownerLeadForm");
 if(ownerLeadForm)ownerLeadForm.addEventListener("submit",e=>{
   e.preventDefault();
   const form=e.currentTarget, data=new FormData(form);
+  // Primero queda anotado en el CRM (en segundo plano), después se abre WhatsApp como siempre.
+  sendContact({tipo:"propietario",nombre:String(data.get("ownerName")||"").trim(),telefono:String(data.get("ownerPhone")||"").trim(),
+    necesita:String(data.get("ownerOperation")||""),tipo_propiedad:String(data.get("ownerType")||""),mensaje:String(data.get("ownerMessage")||"").trim()});
   const message=["Hola Braier Propiedades, quiero publicar una propiedad.","Nombre: "+data.get("ownerName"),"WhatsApp: "+data.get("ownerPhone"),"Necesito: "+data.get("ownerOperation"),"Tipo de propiedad: "+data.get("ownerType"),"Mensaje: "+(data.get("ownerMessage")||"Sin mensaje adicional")].join("\n");
   window.open("https://wa.me/543517191888?text="+encodeURIComponent(message),"_blank","noopener");
   const submit=form.querySelector('button[type="submit"]');
