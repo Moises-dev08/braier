@@ -1,4 +1,4 @@
-import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, shortTitle, barrioOf, cardTitle, placeOf, thumb} from "./catalog-core.js";
+import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, cardTitle, placeOf, thumb} from "./catalog-core.js";
 
 // Link viejo que mandaba el CRM: /?propiedad=ID → /propiedad/ID
 const legacyId=new URLSearchParams(location.search).get("propiedad");

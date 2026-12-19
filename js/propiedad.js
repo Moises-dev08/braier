@@ -1,4 +1,4 @@
-import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, barrioOf, shortTitle, cardTitle, placeOf} from "./catalog-core.js";
+import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, whereOf, shortTitle, cardTitle, placeOf} from "./catalog-core.js";
 
 const root=document.getElementById("detail");
 function idFromUrl(){
@@ -59,7 +59,7 @@ function render(l, all){
   if(l.facts.cochera)facts.push(["🚗","Cochera"]);
   if(petsText(l.facts.mascotas))facts.push(["🐾",petsText(l.facts.mascotas)]);
   if(ageText(l.facts.antiguedad))facts.push(["🏗️",ageText(l.facts.antiguedad)]);
-  if(barrioOf(l))facts.push(["📍",barrioOf(l)]);
+  if(whereOf(l))facts.push(["📍",whereOf(l)]);
   const flags=listingBadges(l);
   const gallery=images.length
     ?'<div class="detail-gallery"><button class="detail-main" type="button" aria-label="Ver fotos en grande"><img id="mainPhoto" alt="'+esc(images[0].alt||l.title)+'" src="'+esc(images[0].url)+'"><span class="detail-count">1 / '+images.length+'</span></button>'

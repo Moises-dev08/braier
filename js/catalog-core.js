@@ -219,26 +219,46 @@ export function shortTitle(l){
   t=t.replace(/^Departamentos?\b/i,m=>/s$/i.test(m)?"Deptos":"Depto").replace(/\bde tipolog[ií]a\s*/i,"").replace(/\b(?:de )?(\d+) dormitorios?\b/i,"$1 dorm.");
   return t.charAt(0).toUpperCase()+t.slice(1);
 }
+// Barrio claro, tal como está en el CRM. Si no es claro, no se inventa: queda vacío y se usa la calle o el lugar.
+//  - "Otra" o vacío → sin barrio.
+//  - "Zona Sur / Quintas de los Nores" → Quintas de los Nores solo si la dirección lo dice; "Zona Sur" sola no identifica.
+//  - Otros dobles ("Parque Industrial / Monte Cristo") → sin barrio.
+const keyOf=s=>norm(s).replace(/[^a-z0-9]+/g," ").trim();
 export function barrioOf(l){
-  const parts=l.facts.zona&&l.facts.zona!=="Otra"?l.facts.zona.split("/").map(x=>x.trim()):[];
-  // "Zona Sur / Quintas de los Nores": el barrio fino solo si la dirección lo confirma; si no, "Zona Sur".
-  const z=parts.length>1&&/^zona\b/i.test(parts[0])?(norm(l.location).includes(norm(parts[1]))?parts[1]:parts[0]):(parts[0]||"");
-  return z||String(l.location||"").split(" · ")[0];
+  const z=String(l.facts.zona||"").trim();
+  if(!z||/^otra$/i.test(z)) return "";
+  const parts=z.split("/").map(x=>x.trim()).filter(Boolean);
+  if(parts.length>1){
+    if(!/^zona\b/i.test(parts[0])) return "";
+    const fino=parts.slice(1).find(x=>keyOf(l.location).includes(keyOf(x)));
+    return fino||"";
+  }
+  return /^zona\b/i.test(z)?"":z;
 }
-// Título de tarjeta: tipo corto + barrio ("Depto 1 dorm. en Güemes"), para que se identifique de un vistazo.
+// Lo que identifica a la propiedad en el título original: calle, complejo o lugar ("Alvear 53", "Complejo Tamar", "Polo 52").
+function idPlace(l){return String(l.title||"").split(" · ").slice(1).join(" ").split(",")[0].trim();}
+function locParts(l){return String(l.location||"").replace(/📍/g,"").split(/\s*[·|]\s*/).map(x=>x.trim()).filter(Boolean);}
+// Dónde queda, en pocas palabras: el barrio si es claro; si no (o si la calle es más precisa), la calle o el lugar.
+export function whereOf(l){
+  const b=barrioOf(l), p=idPlace(l);
+  if(b && !(p && keyOf(p).includes(keyOf(b)))) return b;
+  return p||locParts(l)[0]||"";
+}
+// Título de tarjeta: tipo corto + dónde ("Depto 1 dorm. en Güemes", "Predio comercial y logístico en Av. O'Higgins").
 export function cardTitle(l){
-  const t=shortTitle(l).replace(/,\s*[\d.,]+\s*m²\s*$/,""), b=barrioOf(l);
-  if(!b||norm(t).includes(norm(b))) return t;
-  return t+" en "+b;
+  const t=shortTitle(l).replace(/,\s*[\d.,]+\s*m²\s*$/,""), w=whereOf(l);
+  if(!w||keyOf(t).includes(keyOf(w))) return t;
+  return t+" en "+w;
 }
-// Calle o complejo, debajo del título ("Alvear 53", "Complejo Tamar"). Si coincide con el barrio, usa la dirección.
+// Segunda línea (pin): calle o complejo que no esté ya en el título ("Alvear 53", "Complejo Tamar").
 export function placeOf(l){
-  const b=norm(barrioOf(l));
-  const ok=s=>s&&norm(s)!==b&&!b.includes(norm(s));
-  const fromTitle=String(l.title||"").split(" · ").slice(1).join(" ").split(",")[0].trim();
-  if(ok(fromTitle)) return fromTitle;
-  const fromLoc=String(l.location||"").replace(/^📍\s*/,"").split(/\s*[·|]\s*/)[0].trim();
-  return ok(fromLoc)?fromLoc:"";
+  const used=keyOf(cardTitle(l));
+  for(const c of [idPlace(l),...locParts(l)]){
+    const k=keyOf(c);
+    if(!k||/^cordoba( capital)?$/.test(k)||used.includes(k)) continue;
+    return c.replace(/\.$/,"");
+  }
+  return "";
 }
 export function petsText(v){
   const t=String(v||"").trim(); if(!t) return "";
