@@ -14,15 +14,38 @@ function setMeta(name, content, attr="name"){
 function paragraphs(text){
   return String(text||"").split(/\n{2,}/).map(block=>{
     const lines=block.split("\n").map(x=>x.trim()).filter(Boolean);
-    if(!lines.length) return "";
-    const bullets=lines.filter(l=>/^[•\-–]\s*/.test(l));
-    if(bullets.length&&bullets.length>=lines.length-1){
-      const head=lines.length>bullets.length?'<h3 class="detail-subtitle">'+esc(lines[0].replace(/:$/,""))+'</h3>':"";
-      return head+'<ul class="detail-list">'+bullets.map(l=>'<li>'+esc(l.replace(/^[•\-–]\s*/,""))+'</li>').join("")+'</ul>';
-    }
-    if(lines.length===1&&/^[A-ZÁÉÍÓÚÑ0-9 ,.:/()-]{6,}$/.test(lines[0])) return '<h3 class="detail-subtitle">'+esc(lines[0].replace(/:$/,""))+'</h3>';
-    return '<p>'+lines.map(esc).join("<br>")+'</p>';
+    return lines.length?'<p>'+lines.map(esc).join("<br>")+'</p>':"";
   }).join("");
+}
+// Descripción ordenada: un texto corto arriba y las secciones del CRM (CARACTERÍSTICAS, AMENITIES, CONDICIONES…) como listas plegables.
+const IS_HEAD=t=>/^[A-ZÁÉÍÓÚÑÜ0-9 ,.:/()&+-]{5,}$/.test(t)&&/[A-ZÁÉÍÓÚÑ]{3}/.test(t);
+const BULLET=/^[•\-–]\s*/;
+const EMOJI=/^(\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
+const niceHead=t=>{t=t.replace(/:$/,"").trim().toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1);};
+function structured(text, features){
+  const intro=[], secs=[]; let cur=null;
+  const newSec=title=>{cur={title:niceHead(title),parts:[],n:0};secs.push(cur);};
+  String(text||"").split(/\n{2,}/).forEach(block=>{
+    const lines=block.split("\n").map(x=>x.trim()).filter(Boolean); if(!lines.length) return;
+    const bullets=lines.filter(l=>BULLET.test(l));
+    if(lines.length===1&&IS_HEAD(lines[0])){newSec(lines[0]);return;}
+    if(bullets.length&&bullets.length>=lines.length-1){
+      let head=lines.length>bullets.length?lines[0]:"";
+      if(head&&IS_HEAD(head)){newSec(head);head="";}
+      if(!cur) newSec("Características");
+      const items=bullets.map(l=>l.replace(BULLET,""));
+      cur.parts.push({sub:head.replace(/:$/,""),items}); cur.n+=items.length; return;
+    }
+    if(cur) cur.parts.push({p:lines}); else intro.push(lines);
+  });
+  if(features&&features.length){const items=features.map(String);const sec=secs.find(x=>/caracter/i.test(x.title));
+    if(sec){sec.parts.push({sub:"",items});sec.n+=items.length;} else secs.unshift({title:"Características",parts:[{sub:"",items}],n:items.length});}
+  const item=t=>{const m=t.match(EMOJI);return '<li><span class="dx-ic" aria-hidden="true">'+(m?m[1]:'<svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')+'</span><span>'+esc(m?t.slice(m[0].length):t)+'</span></li>';};
+  const introHtml=intro.map(ls=>'<p>'+ls.map(esc).join("<br>")+'</p>').join("");
+  const secsHtml=secs.filter(x=>x.parts.length).map((x,i)=>'<details class="dx-sec"'+(i===0?' open':'')+'><summary><span class="dx-sec-t">'+esc(x.title)+'</span>'+(x.n?'<span class="dx-sec-n">'+x.n+'</span>':'')+'<svg class="dx-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="dx-sec-b">'
+    +x.parts.map(pt=>pt.items?(pt.sub?'<h3 class="dx-sub">'+esc(pt.sub)+'</h3>':'')+'<ul class="dx-items">'+pt.items.map(item).join("")+'</ul>':'<p>'+pt.p.map(esc).join("<br>")+'</p>').join("")
+    +'</div></details>').join("");
+  return {introHtml, secsHtml};
 }
 function similar(all, l){
   const mainOp=(l.offers.find(o=>o.available)||l.offers[0]||{}).op;
@@ -59,35 +82,47 @@ function render(l, all){
   if(l.facts.cochera)facts.push(["🚗","Cochera"]);
   if(petsText(l.facts.mascotas))facts.push(["🐾",petsText(l.facts.mascotas)]);
   if(ageText(l.facts.antiguedad))facts.push(["🏗️",ageText(l.facts.antiguedad)]);
-  if(whereOf(l))facts.push(["📍",whereOf(l)]);
+  // El barrio ya va en el título y la calle debajo: no se repite acá.
   const flags=listingBadges(l);
   const gallery=images.length
     ?'<div class="detail-gallery"><button class="detail-main" type="button" aria-label="Ver fotos en grande"><img id="mainPhoto" alt="'+esc(images[0].alt||l.title)+'" src="'+esc(images[0].url)+'"><span class="detail-count">1 / '+images.length+'</span></button>'
-      +(images.length>1?'<div class="detail-thumbs">'+images.map((img,i)=>'<button type="button" class="detail-thumb'+(i?'':' active')+'" data-i="'+i+'" aria-label="Foto '+(i+1)+'"><img alt="" src="'+esc(img.url)+'" loading="lazy"></button>').join("")+'</div>':'')+'</div>'
+      +(images.length>1?'<button class="dm-nav dm-prev" type="button" aria-label="Foto anterior">‹</button><button class="dm-nav dm-next" type="button" aria-label="Foto siguiente">›</button><div class="detail-thumbs">'+images.map((img,i)=>'<button type="button" class="detail-thumb'+(i?'':' active')+'" data-i="'+i+'" aria-label="Foto '+(i+1)+'"><img alt="" src="'+esc(img.url)+'" loading="lazy"></button>').join("")+'</div>':'')+'</div>'
     :'<div class="detail-gallery detail-gallery-empty">'+placeholderHtml(l.type,"Fotos próximamente · pedilas por WhatsApp")+'</div>';
   const waText="Hola Braier Propiedades, quisiera consultar por: "+l.title+" ("+location.origin+propertyUrl(l)+")";
   const mapQuery=l.location.replace(/\s·\s/g,", ")+(/c[oó]rdoba/i.test(l.location)?"":", Córdoba");
   const notAvailable=!l.available?'<div class="detail-alert">Esta propiedad ya no está disponible. <a href="'+waLink("Hola Braier Propiedades, busco algo parecido a: "+l.title)+'" target="_blank" rel="noopener">Pedinos algo parecido</a>.</div>':'';
   const sims=similar(all,l);
+  const desc2=structured(l.description,l.features);
+  const where=whereOf(l), place=placeOf(l);
+  const pin='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+  const waIcon='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
+  const shareIcon='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const mapsLink="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(mapQuery);
   root.innerHTML=
     '<nav class="detail-crumbs"><a href="/#destacadas">‹ Todas las propiedades</a><span>'+esc(l.type)+'</span></nav>'
     +notAvailable
     +'<div class="detail-grid">'
       +'<div class="detail-left">'+gallery
-        +'<section class="detail-card detail-description"><h2>Descripción</h2><div class="dx-clamp" id="dxDesc">'+(paragraphs(l.description)||'<p>Consultanos para recibir más información sobre esta propiedad.</p>')
-        +(l.features.length?'<ul class="detail-features">'+l.features.map(f=>'<li>'+esc(f)+'</li>').join("")+'</ul>':'')
-        +'</div><button class="dx-more" type="button" id="dxMore" hidden>Ver toda la descripción</button></section>'
-        +'<section class="detail-card detail-map"><h2>Ubicación</h2><p>'+esc(l.location)+'</p><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z=14&output=embed"></iframe></div><small>Ubicación aproximada. Te pasamos la dirección exacta por WhatsApp.</small></section>'
+        +'<section class="detail-card detail-description"><h2>Descripción</h2>'
+          +'<div class="dx-clamp" id="dxDesc">'+(desc2.introHtml||(desc2.secsHtml?'':'<p>Consultanos para recibir más información sobre esta propiedad.</p>'))+'</div>'
+          +'<button class="dx-more" type="button" id="dxMore" hidden>Ver más</button>'
+          +(desc2.secsHtml?'<div class="dx-secs">'+desc2.secsHtml+'</div>':'')
+        +'</section>'
+        +'<section class="detail-card detail-map"><h2>Ubicación</h2><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z=14&output=embed"></iframe>'
+          +(where?'<div class="map-chip">'+pin+'<span><strong>'+esc(where)+'</strong>'+(place?' · '+esc(place):'')+'</span></div>':'')
+          +'<a class="map-open" href="'+mapsLink+'" target="_blank" rel="noopener">Abrir en Maps ↗</a></div>'
+          +'<small>Ubicación aproximada. Te pasamos la dirección exacta por WhatsApp.</small></section>'
       +'</div>'
       +'<aside class="detail-side"><div class="detail-panel">'
-        +'<div class="detail-chips">'+l.offers.map(o=>'<span class="badge'+(o.available?'':' badge-off')+'">'+esc(OP_LABEL[o.op].toUpperCase())+(o.available?'':' · '+esc(o.status.toUpperCase()))+'</span>').join("")+flags.map(b=>'<span class="pc-flag pc-'+b.k+'">'+esc(b.t)+'</span>').join("")+'</div>'
-        +'<h1>'+esc(l.title)+'</h1><p class="detail-location">'+esc(l.location)+'</p>'
-        +'<div class="detail-prices">'+offers.map(o=>'<div><small>'+esc(OP_LABEL[o.op])+'</small><strong>'+esc(o.label)+'</strong></div>').join("")+'</div>'
+        +'<div class="detail-chips">'+l.offers.map(o=>'<span class="badge'+(o.available?'':' badge-off')+'">'+esc(OP_LABEL[o.op])+(o.available?'':' · '+esc(o.status))+'</span>').join("")+flags.map(b=>'<span class="pc-flag pc-'+b.k+'">'+esc(b.t)+'</span>').join("")+'</div>'
+        +'<h1>'+esc(cardTitle(l))+'</h1>'
+        +(place?'<p class="detail-location">'+pin+esc(place)+'</p>':'')
+        +'<div class="detail-prices'+(offers.length>1?' multi':'')+'">'+offers.map(o=>'<div>'+(offers.length>1?'<small>'+esc(OP_LABEL[o.op])+'</small>':'')+'<strong>'+esc(o.label)+'</strong></div>').join("")+'</div>'
         +(l.note?'<p class="detail-note">'+esc(l.note)+'</p>':'')
         +(facts.length?'<ul class="dx-icons">'+facts.map(([i,v])=>'<li><span aria-hidden="true">'+i+'</span>'+esc(v)+'</li>').join("")+'</ul>':'')
         +(l.contract?'<p class="detail-contract">'+esc(l.contract)+'</p>':'')
-        +'<a class="property-contact" id="consultBtn" href="'+waLink(waText)+'" target="_blank" rel="noopener">Consultar por WhatsApp</a>'
-        +'<button class="detail-share" type="button">Compartir esta propiedad</button>'
+        +'<div class="dp-actions"><a class="property-contact" id="consultBtn" href="'+waLink(waText)+'" target="_blank" rel="noopener">'+waIcon+'Consultar por WhatsApp</a>'
+        +'<button class="detail-share" type="button" aria-label="Compartir esta propiedad" title="Compartir">'+shareIcon+'</button></div>'
       +'</div></aside>'
     +'</div>'
     +'<div class="dx-bar"><div class="dx-bar-price">'+offers.map(o=>'<small>'+esc(OP_LABEL[o.op])+'</small><strong>'+esc(o.label)+'</strong>').slice(0,1).join("")+'</div><button class="dx-bar-btn" type="button" id="barConsult">Consultar</button></div>'
@@ -98,6 +133,8 @@ function render(l, all){
   const main=root.querySelector("#mainPhoto"), count=root.querySelector(".detail-count"), thumbs=[...root.querySelectorAll(".detail-thumb")];
   const show=i=>{if(!images.length)return;index=(i+images.length)%images.length;main.src=images[index].url;count.textContent=(index+1)+" / "+images.length;thumbs.forEach((t,j)=>t.classList.toggle("active",j===index));};
   thumbs.forEach(t=>t.addEventListener("click",()=>show(Number(t.dataset.i))));
+  root.querySelector(".dm-prev")?.addEventListener("click",()=>show(index-1));
+  root.querySelector(".dm-next")?.addEventListener("click",()=>show(index+1));
   const box=document.getElementById("lightbox"), boxImg=box.querySelector("img"), boxCount=box.querySelector(".lightbox-count");
   const boxShow=i=>{show(i);boxImg.src=images[index].url;boxCount.textContent=(index+1)+" / "+images.length;};
   root.querySelector(".detail-main")?.addEventListener("click",()=>{box.hidden=false;document.body.classList.add("menu-open");boxShow(index);});
@@ -112,11 +149,15 @@ function render(l, all){
     area.addEventListener("touchstart",e=>{startX=e.touches[0].clientX},{passive:true});
     area.addEventListener("touchend",e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>35){const n=index+(dx<0?1:-1);box.hidden?show(n):boxShow(n);}startX=null;},{passive:true});
   });
-  // Descripción larga: se ve una parte y "Ver toda la descripción".
+  // Texto largo: se ven unas líneas y "Ver más".
   const dx=root.querySelector("#dxDesc"), more=root.querySelector("#dxMore");
-  if(dx&&more&&dx.scrollHeight>dx.clientHeight+40){more.hidden=false;more.addEventListener("click",()=>{dx.classList.add("open");more.hidden=true;});}
+  if(dx&&more&&dx.scrollHeight>dx.clientHeight+12){more.hidden=false;more.addEventListener("click",()=>{dx.classList.add("open");more.hidden=true;});}
   else if(dx) dx.classList.add("open");
   document.body.classList.add("has-dx-bar");
+  const cb=root.querySelector("#consultBtn");
+  if(cb&&"IntersectionObserver" in window){
+    new IntersectionObserver(([en])=>document.body.classList.toggle("dx-bar-on",!en.isIntersecting&&en.boundingClientRect.top<0)).observe(cb);
+  } else document.body.classList.add("dx-bar-on");
   // Fondo "ambiente" tomado de la foto principal (se ve a través del vidrio del recuadro de datos).
   if(images[0]) document.body.style.setProperty("--amb","url('"+String(images[0].url).replace(/'/g,"%27")+"')");
   // Consulta: antes de abrir WhatsApp pide nombre y WhatsApp, y la deja anotada en el CRM.
@@ -126,7 +167,7 @@ function render(l, all){
     const url=location.origin+propertyUrl(l);
     try{
       if(navigator.share){await navigator.share({title:l.title,text:l.title+" · Braier Propiedades",url});return;}
-      await navigator.clipboard.writeText(url); e.target.textContent="Link copiado ✓";
+      await navigator.clipboard.writeText(url); const b=e.currentTarget||e.target.closest("button"); b.classList.add("done"); b.title="Link copiado ✓"; setTimeout(()=>b.classList.remove("done"),1800);
     }catch{ /* el usuario canceló */ }
   });
 }

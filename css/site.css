@@ -1357,10 +1357,147 @@ body:has(.dx-bar) .detail-wrap::before{content:"";position:absolute;left:0;right
 @media(min-width:761px){.pc-gtitle{top:108px}}
 .alert-box{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1.5px dashed rgba(20,63,83,.28)!important;box-shadow:inset 0 1px 0 #fff,0 10px 28px rgba(16,47,61,.08)}
 
+/* ===== Ficha compacta con vidrio (v3) ===== */
+/* Fondo: luces suaves de colores en toda la página + la foto principal desenfocada arriba */
+body:has(.dx-bar){background:
+  radial-gradient(60% 460px at 0% 980px,rgba(86,170,204,.26),transparent 72%),
+  radial-gradient(55% 420px at 100% 1500px,rgba(31,157,85,.18),transparent 72%),
+  radial-gradient(60% 460px at 8% 2150px,rgba(255,163,110,.20),transparent 72%),
+  radial-gradient(55% 420px at 96% 2800px,rgba(120,140,230,.18),transparent 72%),#edf2f4!important}
+body:has(.dx-bar) .detail-wrap::before{top:0!important;opacity:.9!important;filter:blur(60px) saturate(1.8) brightness(1.02)!important;height:1150px!important;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 90px,#000 55%,transparent 100%)!important;mask-image:linear-gradient(180deg,transparent 0,#000 90px,#000 55%,transparent 100%)!important}
+/* Foto: en el celular sin miniaturas (se pasa deslizando o con las flechas de vidrio) */
+.dm-nav{display:none}
+@media(max-width:900px){
+  .detail-thumbs{display:none!important}
+  .detail-gallery{position:relative;border-radius:22px!important}
+  .detail-main{max-height:none!important}
+  .dm-nav{display:grid;position:absolute;top:calc(50% - 44px);z-index:2;width:38px;height:38px;border-radius:50%;place-items:center;padding:0 0 3px;font-size:26px;line-height:1;color:#0f2d3a;border:0;cursor:pointer;
+    background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 4px 12px rgba(0,0,0,.2)}
+  .dm-prev{left:10px}.dm-next{right:10px}
+  .detail-count{top:12px;bottom:auto!important}
+  /* El recuadro de datos se monta sobre el final de la foto: ahí se ve el vidrio */
+  .detail-side{margin-top:-60px;position:relative;top:auto!important;z-index:3;padding:0 6px}
+}
+/* Recuadro de datos: vidrio con el azul de la marca, compacto */
+.detail-panel{position:relative;isolation:isolate;overflow:hidden;padding:16px 16px 14px!important;border-radius:24px!important;
+  background:linear-gradient(155deg,rgba(34,92,118,.48) 0%,rgba(16,47,61,.60) 50%,rgba(9,29,38,.72) 100%)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.08),0 20px 46px rgba(5,21,28,.28)!important}
+.detail-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(120% 70% at 0% 0%,rgba(255,255,255,.20),transparent 52%),radial-gradient(80% 50% at 100% 100%,rgba(120,200,230,.14),transparent 60%)}
+.detail-chips{gap:6px!important}
+.detail-chips .badge{font-size:11px!important;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:5px 10px!important;border-radius:999px!important;color:#fff!important;
+  background:rgba(255,255,255,.14)!important;border:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.16)}
+.detail-chips .pc-flag{margin-left:0!important;font-size:11px}
+.detail-panel h1{margin:10px 0 3px!important;font-size:22px!important;line-height:1.18!important}
+.detail-location{display:flex;align-items:center;gap:5px;margin:0 0 8px!important;font-size:14px;color:#c9dbe1!important}
+.detail-location svg{color:#ff8a5c;flex:0 0 auto}
+.detail-prices{display:flex!important;flex-wrap:wrap;gap:4px 20px!important;margin:6px 0 8px!important}
+.detail-prices div{display:flex!important;flex-direction:column;align-items:flex-start!important;padding:0!important;background:none!important;border:0!important}
+.detail-prices strong{font-size:28px!important;line-height:1.1;letter-spacing:-.025em}
+.detail-prices.multi strong{font-size:22px!important}
+.detail-prices small{font-size:11px!important}
+.detail-note,.detail-contract{font-size:13px!important;line-height:1.4;color:#cfdde2!important;margin:0 0 10px!important}
+.dx-icons{display:flex!important;flex-wrap:wrap;gap:6px!important;margin:4px 0 12px!important}
+.dx-icons li{padding:6px 11px 6px 9px!important;border-radius:999px!important;font-size:13px!important;gap:6px!important;
+  background:rgba(255,255,255,.10)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.10)!important}
+.dx-icons li span{font-size:15px!important}
+.dp-actions{display:grid;grid-template-columns:1fr 50px;gap:8px}
+.dp-actions .property-contact{margin:0!important;min-height:50px;gap:8px;border-radius:16px;font-size:16px;
+  background:linear-gradient(180deg,#36d27c,#1f9d55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 6px rgba(0,0,0,.12),0 8px 20px rgba(31,157,85,.35)}
+.detail-share{width:50px!important;min-height:50px!important;margin:0!important;display:grid;place-items:center;padding:0;border-radius:16px!important;border:0!important;color:#fff;
+  background:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.16)}
+.detail-share.done{background:rgba(31,157,85,.65)!important}
+/* La barra fija de abajo aparece recién cuando el botón verde queda arriba */
+@media(max-width:899px){
+  .dx-bar{transform:translateY(115%);transition:transform .4s cubic-bezier(.3,1.25,.5,1)}
+  body.dx-bar-on .dx-bar{transform:none}
+}
+/* Descripción y Ubicación: tarjetas de vidrio claro */
+.detail-card{background:rgba(255,255,255,.60)!important;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid rgba(255,255,255,.75)!important;box-shadow:inset 0 1px 0 #fff,0 14px 34px rgba(16,47,61,.09)!important;border-radius:22px!important;padding:16px!important}
+.detail-card h2{font-size:18px!important;margin:0 0 8px!important}
+.detail-description p{font-size:15px!important;line-height:1.55!important;margin:0 0 8px!important}
+.dx-clamp{max-height:118px!important}
+.dx-clamp:not(.open){-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.dx-clamp:not(.open)::after{display:none!important}
+.dx-clamp.open{max-height:none!important}
+.dx-more{width:auto!important;min-height:0!important;margin:0 0 2px!important;padding:4px 0!important;border:0!important;background:none!important;color:#143F53!important;font-weight:800!important;font-size:14.5px!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.dx-secs{display:grid;gap:8px;margin-top:10px}
+.dx-sec{border-radius:16px;background:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(16,47,61,.07)}
+.dx-sec summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;font-weight:800;font-size:15px;color:#102F3D}
+.dx-sec summary::-webkit-details-marker{display:none}
+.dx-sec-t{flex:1}
+.dx-sec-n{font-size:12px;font-weight:800;color:#143F53;background:rgba(20,63,83,.08);border-radius:999px;padding:2px 8px}
+.dx-chev{color:#5b6870;transition:transform .25s}
+.dx-sec[open] .dx-chev{transform:rotate(180deg)}
+.dx-sec-b{padding:0 14px 8px}
+.dx-sec-b p{font-size:14px!important;line-height:1.45!important;color:#3d4a52}
+.dx-sub{margin:8px 0 2px;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#6b7880}
+.dx-items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr}
+.dx-items li{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:14px;line-height:1.35;color:#29343B;border-top:1px solid rgba(16,47,61,.07)}
+.dx-items li:first-child{border-top:0}
+.dx-ic{flex:0 0 22px;height:19px;display:grid;place-items:center;font-size:15px;color:#1f9d55}
+@media(min-width:901px){.dx-items{grid-template-columns:1fr 1fr;column-gap:20px}.dx-items li:nth-child(2){border-top:0}}
+/* Mapa con etiquetas de vidrio encima */
+.detail-map .map-frame{position:relative;aspect-ratio:16/10!important;border-radius:18px!important;margin:2px 0 8px!important;box-shadow:inset 0 0 0 1px rgba(16,47,61,.08)}
+.map-chip,.map-open{position:absolute;display:flex;align-items:center;gap:6px;border-radius:999px;font-size:13px;
+  background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.5),0 6px 16px rgba(16,47,61,.20)}
+.map-chip{left:10px;top:10px;max-width:calc(100% - 20px);padding:7px 12px 7px 10px;color:#29343B;pointer-events:none}
+.map-chip svg{color:#d9480f;flex:0 0 auto}
+.map-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-chip strong{color:#102F3D}
+.map-open{right:10px;bottom:10px;padding:8px 13px;font-weight:800;color:#0f2d3a;text-decoration:none}
+.detail-map small{color:#5b6870;font-size:12.5px}
+
+/* ===== Portada compacta (v3): Todas/Alquilar/Comprar/Temporario en una fila y los tipos en 2 renglones con "Filtros" ===== */
+.top-social{padding:6px 12px!important;gap:14px!important}
+.top-social-link{width:30px!important;height:30px!important;flex:0 0 30px!important}
+.hx{padding:12px 14px 14px!important}
+.hx-in{gap:10px!important}
+.hx-ops{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:4px!important;border-radius:18px!important}
+.hx-op{min-height:42px!important;font-size:14.5px!important;letter-spacing:-.01em;padding:0 2px!important;border-radius:14px!important;white-space:nowrap}
+.hx-ops::before{top:4px!important;bottom:4px!important;left:4px!important;width:calc((100% - 20px) / 4)!important;border-radius:14px!important}
+.hx-ops[data-sel="Todas"]::before{opacity:1;transform:translateX(0) scale(1)}
+.hx-ops[data-sel="Alquiler"]::before{opacity:1;transform:translateX(calc(100% + 4px)) scale(1)}
+.hx-ops[data-sel="Venta"]::before{opacity:1;transform:translateX(calc(200% + 8px)) scale(1)}
+.hx-ops[data-sel="Temporal"]::before{opacity:1;transform:translateX(calc(300% + 12px)) scale(1)}
+.hx-search{padding:3px 3px 3px 14px!important;border-radius:15px!important}
+.hx-search input{height:42px!important}
+.hx-go{width:42px!important;height:42px!important;border-radius:12px!important}
+.hx-cats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;overflow:visible!important;margin:0!important;padding:0!important}
+.hx-cat,.hx-filt{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px!important;min-width:0;height:54px;padding:5px 2px!important;border-radius:15px!important;
+  font-size:11px!important;font-weight:750!important;letter-spacing:-.015em;line-height:1.1;white-space:nowrap;color:#fff;cursor:pointer}
+.hx-cat img{width:26px!important;height:26px!important}
+.hx-cat svg,.hx-filt svg{width:24px;height:24px;flex:0 0 auto}
+.hx-filt{border:0;background:rgba(255,255,255,.10);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-edge)}
+.hx-filt.active,.hx-filt.has-active{background:rgba(255,255,255,.92);color:#143F53;box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(0,0,0,.2)}
+.hx-dot{display:none;position:absolute;top:8px;right:calc(50% - 21px);width:9px;height:9px;border-radius:50%;background:#ff7a45;box-shadow:0 0 0 2px #fff}
+.hx-filt.has-active .hx-dot{display:block}
+@media(min-width:900px){.hx-cats{grid-template-columns:repeat(8,minmax(0,1fr))}.hx-cat,.hx-filt{height:66px;font-size:12.5px!important}}
+/* Redes al costado, arriba del globito de WhatsApp: aparecen al bajar */
+.side-social{position:fixed;z-index:59;right:26px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);display:flex;flex-direction:column;gap:8px;padding:8px 6px;border-radius:999px;
+  background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.5),0 10px 28px rgba(16,47,61,.24);
+  transform:translateX(calc(100% + 40px));opacity:0;pointer-events:none;transition:transform .55s cubic-bezier(.3,1.35,.5,1),opacity .3s}
+.side-social.on{transform:none;opacity:1;pointer-events:auto}
+.side-social-link{width:30px;height:30px;border-radius:9px;overflow:hidden;display:grid;place-items:center}
+.side-social-link img{width:100%;height:100%;object-fit:cover;display:block}
+.side-social-link.is-dark{background:#000;padding:4px;box-sizing:border-box}
+.side-social-link.is-dark img{object-fit:contain}
+body.menu-open .side-social{opacity:0;pointer-events:none}
+.pc-gn{display:inline-grid;place-items:center;min-width:24px;height:22px;margin-left:8px;padding:0 7px;border-radius:999px;font-size:12.5px;font-weight:800;color:#143F53;background:rgba(20,63,83,.10);vertical-align:2px}
+#destacadas.section{padding-top:12px!important}
+
 /* Si el celular tiene activado "Reducir transparencia", todo vuelve a sólido */
 @media (prefers-reduced-transparency: reduce){
   .header{background:#143F53!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .hx-ops,.hx-mini,.hx-cat,.pc-op,.pc-count,.pc-nav,.detail-panel,.dx-bar,.pc,.pc-gtitle,.alert-box{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .pc,.pc-gtitle,.alert-box{background:#fff!important}
+  .side-social,.hx-filt{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .side-social{background:#fff!important}
+  .detail-card,.map-chip,.map-open,.dm-nav,.dx-sec{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fff!important}
+  .detail-panel{background:#16323f!important}
   .detail-panel{background:#14232b!important}.dx-bar{background:#fff!important}.pc-op{background:#fff!important}
 }

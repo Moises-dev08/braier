@@ -53,7 +53,8 @@ function syncControls(){
   typeSelect.value=state.type; qInput.value=state.q; dormSelect.value=String(state.dorm||"");
   maxInput.value=state.max?Number(state.max).toLocaleString("es-AR"):""; curSelect.value=state.cur; sortSelect.value=state.sort;
   if(zonaSelect.querySelector('option[value="'+CSS.escape(state.zona)+'"]'))zonaSelect.value=state.zona;
-  el("moreFilters").classList.toggle("has-active",!!(state.zona||state.dorm||state.max||state.sort!=="destacadas"));
+  const fx=!!(state.zona||state.dorm||state.max||state.sort!=="destacadas");
+  el("moreFilters").classList.toggle("has-active",fx); el("moreFiltersBtn").classList.toggle("has-active",fx);
 }
 
 // ---------- Filtros ----------
@@ -129,7 +130,7 @@ function mergeOps(list){
 // Dentro de cada grupo, primero las que tienen fotos.
 const photosFirst=list=>[...list.filter(l=>l.images.length),...list.filter(l=>!l.images.length)];
 function groupHtml(type, rows){
-  return '<section class="pc-group" data-property-type="'+esc(type)+'"><h3 class="pc-gtitle">'+esc(type)+'</h3><div class="pc-grid">'+rows.map(r=>cardHtml(r)).join("")+'</div></section>';
+  return '<section class="pc-group" data-property-type="'+esc(type)+'"><h3 class="pc-gtitle">'+esc(type)+'<span class="pc-gn">'+rows.length+'</span></h3><div class="pc-grid">'+rows.map(r=>cardHtml(r)).join("")+'</div></section>';
 }
 function render(){
   if(!loaded) return;
@@ -143,7 +144,8 @@ function render(){
   cards.innerHTML=visible.length?'<div class="pc-list">'+body+'</div>':"";
   emptyState.hidden=visible.length!==0;
   const active=[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max?"hasta "+(state.cur==="USD"?"USD ":"$")+Number(state.max).toLocaleString("es-AR"):"",state.q?"“"+state.q+"”":""].filter(Boolean);
-  resultBar.innerHTML='<span><strong>'+label+'</strong>'+(active.length?' · '+esc(active.join(" · ")):'')+'</span>'+(active.length?'<button type="button" data-show-all="bar">Limpiar filtros</button>':'');
+  // Sin filtros no hace falta la línea de total: cada grupo muestra su cantidad (ahorra espacio arriba).
+  resultBar.innerHTML=(active.length||sorted)?'<span><strong>'+label+'</strong>'+(active.length?' · '+esc(active.join(" · ")):'')+'</span>'+(active.length?'<button type="button" data-show-all="bar">Limpiar filtros</button>':''):'';
   resultBar.querySelector("[data-show-all]")?.addEventListener("click",()=>resetCatalog());
   renderAlert(active);
   // No disponibles (alquiladas / reservadas): al final, plegadas.
@@ -205,7 +207,7 @@ function toCatalog(){el("destacadas").scrollIntoView({behavior:"smooth"});}
 function setOp(op){state.op=(op&&op!=="Todas"&&state.op===op)?"Todas":(op||"Todas");render();}
 document.querySelectorAll("[data-op]").forEach(b=>b.addEventListener("click",()=>setOp(b.dataset.op)));
 document.querySelectorAll("[data-set-op]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();state.op=b.dataset.setOp;render();setMenu(false);toCatalog();}));
-document.querySelectorAll(".hx-cat").forEach(c=>c.addEventListener("click",()=>{state.type=c.dataset.type;render();const row=c.parentElement;row.scrollTo({left:c.offsetLeft-(row.clientWidth-c.offsetWidth)/2,behavior:"smooth"});}));
+document.querySelectorAll(".hx-cat").forEach(c=>c.addEventListener("click",()=>{state.type=c.dataset.type;render();}));
 typeSelect.addEventListener("change",()=>{state.type=typeSelect.value;render();});
 let qTimer=null;
 qInput.addEventListener("input",()=>{clearTimeout(qTimer);qTimer=setTimeout(()=>{state.q=qInput.value.trim();render();},180);});
@@ -216,7 +218,10 @@ maxInput.addEventListener("input",()=>{const digits=maxInput.value.replace(/\D/g
 curSelect.addEventListener("change",()=>{state.cur=curSelect.value;render();});
 sortSelect.addEventListener("change",()=>{state.sort=sortSelect.value;render();});
 el("searchBtn").addEventListener("click",()=>{state.q=qInput.value.trim();render();toCatalog();});
-el("moreFiltersBtn").addEventListener("click",()=>{const box=el("moreFilters");const open=!box.classList.contains("open");box.classList.toggle("open",open);el("moreFiltersBtn").setAttribute("aria-expanded",open?"true":"false");});
+el("moreFiltersBtn").addEventListener("click",()=>{const box=el("moreFilters");const open=!box.classList.contains("open");box.classList.toggle("open",open);el("moreFiltersBtn").setAttribute("aria-expanded",open?"true":"false");el("moreFiltersBtn").classList.toggle("active",open);});
+// Redes al costado: aparecen (con vidrio) cuando la fila de redes de arriba ya no se ve.
+(()=>{const side=el("sideSocial"), top=document.querySelector(".top-social"); if(!side||!top||!("IntersectionObserver" in window)) return;
+  new IntersectionObserver(([en])=>{const on=!en.isIntersecting&&en.boundingClientRect.top<0;side.classList.toggle("on",on);side.querySelectorAll("a").forEach(a=>a.tabIndex=on?0:-1);}).observe(top);})();
 function resetCatalog(){Object.assign(state,{op:"Todas",type:"",q:"",zona:"",dorm:0,max:"",cur:"ARS",sort:"destacadas"});render();}
 document.querySelectorAll("[data-show-all]").forEach(b=>b.addEventListener("click",e=>{if(b.tagName==="A")e.preventDefault();resetCatalog();setMenu(false);if(b.dataset.showAll==="menu")toCatalog();}));
 

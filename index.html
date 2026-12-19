@@ -82,17 +82,21 @@
 <a data-close="" href="#contacto">Contacto <span>→</span></a>
 <button class="menu-close" id="menuClose">Cerrar <span>×</span></button>
 </nav>
+<nav class="side-social" id="sideSocial" aria-label="Redes sociales">
+<a class="side-social-link" aria-label="Instagram" href="https://www.instagram.com/braier_propiedades/" rel="noopener" target="_blank" tabindex="-1"><img alt="" src="/media/ui/instagram.png"/></a>
+<a class="side-social-link" aria-label="Facebook" href="https://www.facebook.com/share/1UgQtLP2Kf/?mibextid=wwXIfr" rel="noopener" target="_blank" tabindex="-1"><img alt="" src="/media/ui/facebook.png"/></a>
+<a class="side-social-link is-dark" aria-label="YouTube" href="https://www.youtube.com/@braierprop" rel="noopener" target="_blank" tabindex="-1"><img alt="" src="/media/ui/youtube.png"/></a>
+<a class="side-social-link is-dark" aria-label="TikTok" href="https://www.tiktok.com/@braierprop" rel="noopener" target="_blank" tabindex="-1"><img alt="" src="/media/ui/tiktok.png"/></a>
+</nav>
 <main id="inicio">
 <section class="hx" aria-label="Buscador de propiedades">
 <div class="hx-bg" aria-hidden="true"></div>
 <div class="hx-in">
 <div class="hx-ops" aria-label="Operación">
+<button aria-pressed="true" class="hx-op" data-op="Todas" type="button">Todas</button>
 <button aria-pressed="false" class="hx-op" data-op="Alquiler" type="button">Alquilar</button>
 <button aria-pressed="false" class="hx-op" data-op="Venta" type="button">Comprar</button>
-</div>
-<div class="hx-sub">
-<button aria-pressed="false" class="hx-mini" data-op="Temporal" type="button">Temporario</button>
-<button aria-pressed="true" class="hx-mini" data-show-all="search" type="button">Ver todas</button>
+<button aria-pressed="false" class="hx-op" data-op="Temporal" type="button">Temporario</button>
 </div>
 <div class="hx-search">
 <label class="sr-only" for="searchText">Buscar</label>
@@ -100,15 +104,15 @@
 <button class="hx-go" id="searchBtn" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 </div>
 <div class="hx-cats" aria-label="Tipos de propiedad">
-<button aria-pressed="true" class="hx-cat" data-type="" type="button">Todos</button>
+<button aria-pressed="true" class="hx-cat" data-type="" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="currentColor" opacity=".7"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" opacity=".7"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" opacity=".45"/></svg>Todos</button>
 <button aria-pressed="false" class="hx-cat" data-type="Casas" type="button"><img alt="" src="/media/ui/cat-casas.png"/>Casas</button>
 <button aria-pressed="false" class="hx-cat" data-type="Departamentos" type="button"><img alt="" src="/media/ui/cat-departamentos.png"/>Departamentos</button>
 <button aria-pressed="false" class="hx-cat" data-type="Locales" type="button"><img alt="" src="/media/ui/cat-locales.png"/>Locales</button>
 <button aria-pressed="false" class="hx-cat" data-type="Terrenos" type="button"><img alt="" src="/media/ui/cat-terrenos.png"/>Terrenos</button>
 <button aria-pressed="false" class="hx-cat" data-type="Galpones" type="button"><img alt="" src="/media/ui/cat-galpones.png"/>Galpones</button>
 <button aria-pressed="false" class="hx-cat" data-type="Predios" type="button"><img alt="" src="/media/ui/cat-predios.png"/>Predios</button>
+<button class="hx-filt" id="moreFiltersBtn" type="button" aria-expanded="false" aria-controls="moreFilters" aria-label="Más filtros: barrio, dormitorios, precio"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Filtros<i class="hx-dot" aria-hidden="true"></i></button>
 </div>
-<button class="hx-more" id="moreFiltersBtn" type="button" aria-expanded="false" aria-controls="moreFilters">Más filtros <small>barrio · dormitorios · precio</small></button>
 <div class="more-filters hx-filters" id="moreFilters">
 <div class="field"><label for="typeSelect">Tipo de propiedad</label><select id="typeSelect"><option value="">Todos los tipos</option><option>Casas</option><option>Departamentos</option><option>Locales</option><option>Terrenos</option><option>Galpones</option><option>Predios</option></select></div>
 <div class="field"><label for="zonaSelect">Barrio</label><select id="zonaSelect"><option value="">Todos los barrios</option></select></div>
