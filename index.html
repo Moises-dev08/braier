@@ -69,7 +69,6 @@
 <a class="top-social-link is-facebook" aria-label="Facebook" href="https://www.facebook.com/share/1UgQtLP2Kf/?mibextid=wwXIfr" rel="noopener" target="_blank"><img alt="" src="/media/ui/facebook.png"/></a>
 <a class="top-social-link is-youtube" aria-label="YouTube" href="https://www.youtube.com/@braierprop" rel="noopener" target="_blank"><img alt="" src="/media/ui/youtube.png"/></a>
 <a class="top-social-link is-tiktok" aria-label="TikTok" href="https://www.tiktok.com/@braierprop" rel="noopener" target="_blank"><img alt="" src="/media/ui/tiktok.png"/></a>
-<a class="top-social-cta" href="#captar-propiedad">¿Querés vender o alquilar tu propiedad? <strong>Contactanos</strong></a>
 </nav>
 <nav aria-label="Navegación principal" class="menu-panel" id="menuPanel">
 <a data-close="" href="#inicio">Inicio <span>→</span></a>
@@ -84,57 +83,45 @@
 <button class="menu-close" id="menuClose">Cerrar <span>×</span></button>
 </nav>
 <main id="inicio">
-<section class="hero">
-<div class="hero-inner">
-<div aria-label="Tipos de propiedad" class="categories glass">
-<button aria-pressed="false" class="cat" data-type="Casas"><img alt="Casas" class="cat-photo" src="/media/ui/cat-casas.png"/><span>Casas</span></button>
-<button aria-pressed="false" class="cat" data-type="Departamentos"><img alt="Departamentos" class="cat-photo" src="/media/ui/cat-departamentos.png"/><span>Departamentos</span></button>
-<button aria-pressed="false" class="cat" data-type="Locales"><img alt="Locales" class="cat-photo" src="/media/ui/cat-locales.png"/><span>Locales</span></button>
-<button aria-pressed="false" class="cat" data-type="Terrenos"><img alt="Terrenos" class="cat-photo" src="/media/ui/cat-terrenos.png"/><span>Terrenos</span></button>
-<button aria-pressed="false" class="cat" data-type="Galpones"><img alt="Galpones" class="cat-photo" src="/media/ui/cat-galpones.png"/><span>Galpones</span></button>
-<button aria-pressed="false" class="cat" data-type="Predios"><img alt="Predios" class="cat-photo" src="/media/ui/cat-predios.png"/><span>Predios</span></button>
+<section class="hx" aria-label="Buscador de propiedades">
+<div class="hx-in">
+<div class="hx-ops" aria-label="Operación">
+<button aria-pressed="false" class="hx-op" data-op="Alquiler" type="button">Alquilar</button>
+<button aria-pressed="false" class="hx-op" data-op="Venta" type="button">Comprar</button>
 </div>
-<div class="search-shell">
-<div class="search-panel">
-<div class="search-ops">
-<button aria-pressed="true" class="all-properties active" data-show-all="search" type="button">Todas las propiedades</button>
-<div aria-label="Operación" class="segmented segmented-3">
-<button aria-pressed="false" data-op="Venta" type="button">En venta</button>
-<button aria-pressed="false" data-op="Alquiler" type="button">En alquiler</button>
-<button aria-pressed="false" data-op="Temporal" type="button">Temporario</button>
+<div class="hx-sub">
+<button aria-pressed="false" class="hx-mini" data-op="Temporal" type="button">Temporario</button>
+<button aria-pressed="true" class="hx-mini" data-show-all="search" type="button">Ver todas</button>
 </div>
-</div>
-<div class="search-text">
+<div class="hx-search">
 <label class="sr-only" for="searchText">Buscar</label>
-<input id="searchText" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="Buscá por barrio, calle o complejo (ej. Tamar, Cofico, Centro)"/>
+<input id="searchText" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="Barrio, calle o complejo"/>
+<button class="hx-go" id="searchBtn" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 </div>
-<div class="fields search-fields-simple">
-<div class="field">
-<label for="typeSelect">Tipo de propiedad</label>
-<select id="typeSelect">
-<option value="">Todos los tipos</option>
-<option>Casas</option><option>Departamentos</option><option>Locales</option>
-<option>Terrenos</option><option>Galpones</option><option>Predios</option>
-</select>
+<div class="hx-cats" aria-label="Tipos de propiedad">
+<button aria-pressed="true" class="hx-cat" data-type="" type="button">Todos</button>
+<button aria-pressed="false" class="hx-cat" data-type="Casas" type="button"><img alt="" src="/media/ui/cat-casas.png"/>Casas</button>
+<button aria-pressed="false" class="hx-cat" data-type="Departamentos" type="button"><img alt="" src="/media/ui/cat-departamentos.png"/>Departamentos</button>
+<button aria-pressed="false" class="hx-cat" data-type="Locales" type="button"><img alt="" src="/media/ui/cat-locales.png"/>Locales</button>
+<button aria-pressed="false" class="hx-cat" data-type="Terrenos" type="button"><img alt="" src="/media/ui/cat-terrenos.png"/>Terrenos</button>
+<button aria-pressed="false" class="hx-cat" data-type="Galpones" type="button"><img alt="" src="/media/ui/cat-galpones.png"/>Galpones</button>
+<button aria-pressed="false" class="hx-cat" data-type="Predios" type="button"><img alt="" src="/media/ui/cat-predios.png"/>Predios</button>
 </div>
-<button class="more-filters-btn" id="moreFiltersBtn" type="button" aria-expanded="false" aria-controls="moreFilters">Más filtros</button>
-<button class="search-btn" id="searchBtn">Buscar</button>
-</div>
-<div class="more-filters" id="moreFilters">
+<button class="hx-more" id="moreFiltersBtn" type="button" aria-expanded="false" aria-controls="moreFilters">Más filtros <small>barrio · dormitorios · precio</small></button>
+<div class="more-filters hx-filters" id="moreFilters">
+<div class="field"><label for="typeSelect">Tipo de propiedad</label><select id="typeSelect"><option value="">Todos los tipos</option><option>Casas</option><option>Departamentos</option><option>Locales</option><option>Terrenos</option><option>Galpones</option><option>Predios</option></select></div>
 <div class="field"><label for="zonaSelect">Barrio</label><select id="zonaSelect"><option value="">Todos los barrios</option></select></div>
 <div class="field"><label for="dormSelect">Dormitorios</label><select id="dormSelect"><option value="">Cualquiera</option><option value="1">1 o más</option><option value="2">2 o más</option><option value="3">3 o más</option></select></div>
 <div class="field field-price"><label for="maxPrice">Precio máximo</label><div class="price-input"><select id="currencySelect" aria-label="Moneda"><option value="ARS">$</option><option value="USD">USD</option></select><input id="maxPrice" inputmode="numeric" autocomplete="off" placeholder="Sin límite"/></div></div>
 <div class="field"><label for="sortSelect">Ordenar</label><select id="sortSelect"><option value="destacadas">Destacadas</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option><option value="nuevas">Más nuevas</option></select></div>
 </div>
 </div>
-</div>
-
-</div>
 </section>
 <section class="section" id="destacadas">
 <div class="result-bar" id="resultBar" aria-live="polite"></div>
 <div class="operation-panels is-loading" id="cards"><div class="catalog-loading">Cargando propiedades…</div></div>
 <div class="empty-state" id="emptyState" hidden>No encontramos propiedades con esos filtros. <button type="button" data-show-all="empty">Ver todas</button> o <a href="https://wa.me/543517191888?text=Hola%20Braier%20Propiedades%2C%20estoy%20buscando%20una%20propiedad." target="_blank" rel="noopener">contanos qué buscás por WhatsApp</a>.</div>
+<div class="alert-box" id="searchAlert" hidden></div>
 <details class="rented-box" id="rentedBox" hidden><summary><span>Recién alquiladas o reservadas</span><small>Ver</small></summary><p class="rented-lede">Ya no están disponibles. Si buscás algo parecido, escribinos y te avisamos cuando aparezca.</p><div class="operation-grid property-type-grid rented-grid"></div></details>
 <noscript><div class="empty-state">Para ver las propiedades activá JavaScript o escribinos por WhatsApp al +54 351 719 1888.</div></noscript>
 <div class="owner-lead" id="captar-propiedad" aria-labelledby="ownerLeadTitle">

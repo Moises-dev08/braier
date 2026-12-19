@@ -1,4 +1,4 @@
-import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate} from "./catalog-core.js";
+import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, shortTitle, barrioOf} from "./catalog-core.js";
 
 // Link viejo que mandaba el CRM: /?propiedad=ID → /propiedad/ID
 const legacyId=new URLSearchParams(location.search).get("propiedad");
@@ -48,7 +48,7 @@ function syncControls(){
   document.querySelectorAll("[data-set-op]").forEach(b=>{const on=b.dataset.setOp===state.op;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
   const all=state.op==="Todas"&&!state.type&&!state.q&&!state.zona&&!state.dorm&&!state.max;
   document.querySelectorAll("[data-show-all]").forEach(b=>{b.classList.toggle("active",all);b.setAttribute("aria-pressed",all?"true":"false")});
-  document.querySelectorAll(".cat").forEach(c=>{const on=c.dataset.type===state.type;c.classList.toggle("active",on);c.setAttribute("aria-pressed",on?"true":"false")});
+  document.querySelectorAll(".hx-cat").forEach(c=>{const on=c.dataset.type===state.type;c.classList.toggle("active",on);c.setAttribute("aria-pressed",on?"true":"false")});
   typeSelect.value=state.type; qInput.value=state.q; dormSelect.value=String(state.dorm||"");
   maxInput.value=state.max?Number(state.max).toLocaleString("es-AR"):""; curSelect.value=state.cur; sortSelect.value=state.sort;
   if(zonaSelect.querySelector('option[value="'+CSS.escape(state.zona)+'"]'))zonaSelect.value=state.zona;
@@ -88,48 +88,63 @@ function sortList(list){
 
 // ---------- Tarjetas ----------
 function priceBlock(l){
-  if(state.op!=="Todas"){const o=offerFor(l,state.op);return '<div class="price">'+esc(o?o.label:"Consultar precio")+'</div>';}
+  if(state.op!=="Todas"){const o=offerFor(l,state.op);return '<div class="pc-price">'+esc(o?o.label:"Consultar precio")+'</div>';}
   const offers=l.offers.filter(o=>o.available);
   const list=offers.length?offers:l.offers;
-  if(list.length===1) return '<div class="price">'+esc(list[0].label)+'</div>';
-  return '<div class="price price-multi">'+list.map(o=>'<span><small>'+esc(OP_LABEL[o.op])+'</small>'+esc(o.label)+'</span>').join("")+'</div>';
+  if(list.length===1) return '<div class="pc-price">'+esc(list[0].label)+'</div>';
+  return '<div class="pc-price pc-multi">'+list.map(o=>'<span><small>'+esc(OP_LABEL[o.op])+'</small>'+esc(o.label)+'</span>').join("")+'</div>';
 }
 function cardHtml(l, rented=false){
-  const imgs=l.images;
-  const chips=l.offers.map(o=>'<span class="badge'+(o.available?'':' badge-off')+'">'+esc(OP_LABEL[o.op].toUpperCase())+(o.available?'':' · '+esc(o.status.toUpperCase()))+'</span>').join("")
-    +l.badges.map(b=>'<span class="badge badge-light">'+esc(b)+'</span>').join("");
-  const slides=imgs.map((img,i)=>'<div class="card-slide"><img alt="'+esc(img.alt||l.title)+'" src="'+esc(img.url)+'"'+(i?' loading="lazy"':'')+'></div>').join("");
-  const dots=imgs.map((_,i)=>'<button aria-label="Ir a foto '+(i+1)+'" class="card-dot'+(i===0?' active':'')+'" type="button"></button>').join("");
+  const imgs=l.images, url=propertyUrl(l);
+  const ops=l.offers.map(o=>'<span class="pc-op'+(o.available?'':' off')+'">'+esc(OP_LABEL[o.op])+(o.available?'':' · '+esc(o.status))+'</span>').join("");
+  const flags=rented?"":listingBadges(l).map(b=>'<span class="pc-flag pc-'+b.k+'">'+esc(b.t)+'</span>').join("");
   const media=imgs.length
-    ?'<div class="card-slider'+(imgs.length===1?' single-photo':'')+'"><div class="card-slides">'+slides+'</div><button aria-label="Foto anterior" class="card-nav card-prev" type="button">‹</button><button aria-label="Siguiente foto" class="card-nav card-next" type="button">›</button><div class="card-dots">'+dots+'</div></div><div class="counter">'+imgs.length+' '+(imgs.length===1?'foto':'fotos')+'</div>'
+    ?'<div class="pc-slider" data-n="'+imgs.length+'"><div class="pc-track">'+imgs.map((img,i)=>'<img alt="'+esc(img.alt||l.title)+'" src="'+esc(img.url)+'"'+(i?' loading="lazy"':'')+'>').join("")+'</div>'
+      +(imgs.length>1?'<button class="pc-nav pc-prev" type="button" aria-label="Foto anterior">‹</button><button class="pc-nav pc-next" type="button" aria-label="Foto siguiente">›</button><span class="pc-count">1 / '+imgs.length+'</span>':'')+'</div>'
     :placeholderHtml(l.type);
   const facts=[];
   if(l.facts.dorm&&l.type!=="Locales")facts.push(l.facts.dorm+" dorm.");
   if(l.facts.banos)facts.push(l.facts.banos+" baño"+(l.facts.banos>1?"s":""));
   if(l.facts.m2)facts.push(l.facts.m2+" m²");
   if(l.facts.cochera)facts.push("Cochera");
-  const meta=(facts.length?facts:l.meta).map(x=>'<span>'+esc(x)+'</span>').join("");
-  const note=l.note&&!rented?'<div class="card-note">'+esc(l.note)+'</div>':'';
-  return '<article class="card'+(rented?' card-rented':'')+'" data-property-id="'+esc(l.id)+'"><div class="card-media">'+media+'<div class="badges">'+chips+'</div></div><div class="card-body">'+priceBlock(l)+'<h3><a href="'+propertyUrl(l)+'">'+esc(l.title)+'</a></h3><div class="location">'+esc(l.location)+'</div>'+note+'<div class="meta">'+meta+'</div><a class="card-action" href="'+propertyUrl(l)+'">Ver propiedad</a></div></article>';
+  const note=l.note&&!rented?'<div class="pc-note">'+esc(l.note)+'</div>':'';
+  return '<article class="pc'+(rented?' pc-rented':'')+(imgs.length?'':' pc-nophoto')+'" data-href="'+url+'" data-property-id="'+esc(l.id)+'">'
+    +'<div class="pc-media">'+media+'<div class="pc-tags">'+ops+flags+'</div></div>'
+    +'<div class="pc-body">'+priceBlock(l)
+      +'<h3 class="pc-title"><a href="'+url+'">'+esc(shortTitle(l))+'</a></h3>'
+      +'<div class="pc-place"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><strong>'+esc(barrioOf(l))+'</strong></div>'
+      +(facts.length?'<div class="pc-facts">'+facts.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':'')
+      +note
+    +'</div></article>';
 }
+// En "Todas": la misma propiedad en venta y en alquiler va en una sola tarjeta con los dos precios.
+function mergeOps(list){
+  const byBase=new Map(), out=[];
+  list.forEach(l=>{const k=l.id.split("~")[0];if(!byBase.has(k)){byBase.set(k,[]);out.push(k);}byBase.get(k).push(l);});
+  return out.map(k=>{const g=byBase.get(k);if(g.length===1)return g[0];
+    const main=g.find(x=>x.available)||g[0];
+    return {...main,offers:g.flatMap(x=>x.offers),available:g.some(x=>x.available),images:main.images.length?main.images:(g.find(x=>x.images.length)||main).images};});
+}
+// Dentro de cada grupo, primero las que tienen fotos.
+const photosFirst=list=>[...list.filter(l=>l.images.length),...list.filter(l=>!l.images.length)];
 function groupHtml(type, rows){
-  const label=rows.length===1?"1 propiedad":rows.length+" propiedades";
-  return '<section class="property-type-group" data-property-type="'+esc(type)+'"><div class="property-type-head"><div class="property-type-title"><span class="property-type-kicker">TIPO DE PROPIEDAD</span><h4>'+esc(type)+'</h4></div><span class="property-type-count">'+label+'</span></div><div class="operation-grid property-type-grid">'+rows.map(r=>cardHtml(r)).join("")+'</div></section>';
+  return '<section class="pc-group" data-property-type="'+esc(type)+'"><h3 class="pc-gtitle">'+esc(type)+'</h3><div class="pc-grid">'+rows.map(r=>cardHtml(r)).join("")+'</div></section>';
 }
-const PANEL_TITLE={Todas:"Propiedades disponibles",Venta:"Propiedades en venta",Alquiler:"Propiedades en alquiler",Temporal:"Alquileres temporarios"};
 function render(){
   if(!loaded) return;
-  const visible=sortList(listings.filter(l=>matches(l,false)));
+  let visible=sortList(listings.filter(l=>matches(l,false)));
+  if(state.op==="Todas") visible=mergeOps(visible);
   const sorted=state.sort!=="destacadas";
   const body=sorted
-    ?'<div class="operation-grid property-type-grid sorted-grid">'+visible.map(r=>cardHtml(r)).join("")+'</div>'
-    :TYPE_ORDER.map(t=>[t,visible.filter(l=>l.type===t)]).filter(([,r])=>r.length).map(([t,r])=>groupHtml(t,r)).join("");
+    ?'<div class="pc-grid">'+visible.map(r=>cardHtml(r)).join("")+'</div>'
+    :TYPE_ORDER.map(t=>[t,photosFirst(visible.filter(l=>l.type===t))]).filter(([,r])=>r.length).map(([t,r])=>groupHtml(t,r)).join("");
   const label=visible.length===1?"1 propiedad":visible.length+" propiedades";
-  cards.innerHTML=visible.length?'<section class="operation-panel operation-panel-'+(state.op==="Venta"?"sales":"rentals")+'"><div class="operation-panel-head"><div class="operation-panel-title"><h3>'+esc(PANEL_TITLE[state.op])+'</h3></div><span class="operation-count">'+label+'</span></div>'+body+'</section>':"";
+  cards.innerHTML=visible.length?'<div class="pc-list">'+body+'</div>':"";
   emptyState.hidden=visible.length!==0;
-  const active=[state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max?"hasta "+(state.cur==="USD"?"USD ":"$")+Number(state.max).toLocaleString("es-AR"):"",state.q?"“"+state.q+"”":""].filter(Boolean);
-  resultBar.innerHTML='<span><strong>'+label+'</strong>'+(active.length?' · '+esc(active.join(" · ")):'')+'</span>'+(active.length||state.op!=="Todas"?'<button type="button" data-show-all="bar">Limpiar filtros</button>':'');
+  const active=[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max?"hasta "+(state.cur==="USD"?"USD ":"$")+Number(state.max).toLocaleString("es-AR"):"",state.q?"“"+state.q+"”":""].filter(Boolean);
+  resultBar.innerHTML='<span><strong>'+label+'</strong>'+(active.length?' · '+esc(active.join(" · ")):'')+'</span>'+(active.length?'<button type="button" data-show-all="bar">Limpiar filtros</button>':'');
   resultBar.querySelector("[data-show-all]")?.addEventListener("click",()=>resetCatalog());
+  renderAlert(active);
   // No disponibles (alquiladas / reservadas): al final, plegadas.
   const rented=listings.filter(l=>!matches(l,false)&&matches(l,true));
   rentedBox.hidden=!rented.length;
@@ -141,25 +156,55 @@ function render(){
   syncControls(); writeUrl();
 }
 
-function bindSliders(root){root.querySelectorAll(".card-slider:not([data-bound])").forEach(slider=>{
+// Fotos: se pasan deslizando el dedo (en compu, con las flechitas). Tocar la tarjeta abre la propiedad.
+function bindSliders(root){root.querySelectorAll(".pc-slider:not([data-bound])").forEach(slider=>{
   slider.dataset.bound="1";
-  const track=slider.querySelector(".card-slides"), slides=[...slider.querySelectorAll(".card-slide")], dots=[...slider.querySelectorAll(".card-dot")];
-  let index=0;
-  const go=i=>{index=(i+slides.length)%slides.length;track.style.transform="translateX(-"+index*100+"%)";dots.forEach((d,j)=>d.classList.toggle("active",j===index));};
-  slider.querySelector(".card-prev").addEventListener("click",e=>{e.preventDefault();go(index-1)});
-  slider.querySelector(".card-next").addEventListener("click",e=>{e.preventDefault();go(index+1)});
-  dots.forEach((d,i)=>d.addEventListener("click",e=>{e.preventDefault();go(i)}));
-  let startX=null;
-  slider.addEventListener("touchstart",e=>{startX=e.touches[0].clientX},{passive:true});
-  slider.addEventListener("touchend",e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>35)go(index+(dx<0?1:-1));startX=null;},{passive:true});
+  const track=slider.querySelector(".pc-track"), count=slider.querySelector(".pc-count"), n=Number(slider.dataset.n)||1;
+  const idx=()=>Math.round(track.scrollLeft/track.clientWidth);
+  track.addEventListener("scroll",()=>{if(count)count.textContent=(idx()+1)+" / "+n;},{passive:true});
+  const go=d=>{let i=idx()+d;if(i<0)i=n-1;if(i>=n)i=0;track.scrollTo({left:i*track.clientWidth,behavior:"smooth"});};
+  slider.querySelector(".pc-prev")?.addEventListener("click",e=>{e.stopPropagation();go(-1)});
+  slider.querySelector(".pc-next")?.addEventListener("click",e=>{e.stopPropagation();go(1)});
 });}
+cards.addEventListener("click",e=>{const c=e.target.closest(".pc");if(!c||e.target.closest("a,button"))return;location.href=c.dataset.href;});
+rentedBox.addEventListener("click",e=>{const c=e.target.closest(".pc");if(!c||e.target.closest("a,button"))return;location.href=c.dataset.href;});
+
+// ---------- "Avisame si aparece algo así" (queda en el CRM con la búsqueda cargada) ----------
+const alertBox=el("searchAlert");
+function renderAlert(active){
+  if(!alertBox) return;
+  const sent=alertBox.dataset.sent==="1";
+  alertBox.hidden=false;
+  const what=active.length?active.map(x=>'<span>'+esc(x)+'</span>').join(""):'<span>Lo que estés buscando</span>';
+  if(sent){alertBox.innerHTML='<div class="al-ok"><strong>¡Listo!</strong> Te escribimos por WhatsApp apenas entre algo así.</div>';return;}
+  if(alertBox.dataset.open!=="1"){
+    alertBox.innerHTML='<div class="al-head"><div><strong>¿No encontrás lo que buscás?</strong><p>Te avisamos por WhatsApp cuando entre algo así.</p></div><button class="al-open" type="button">Avisame</button></div>';
+    alertBox.querySelector(".al-open").addEventListener("click",()=>{alertBox.dataset.open="1";renderAlert(active);alertBox.querySelector("input")?.focus();});
+    return;
+  }
+  let saved={};try{saved=JSON.parse(localStorage.getItem("braier-contacto")||"{}");}catch{}
+  alertBox.innerHTML='<form class="al-form"><strong>Te avisamos cuando entre algo así</strong><div class="al-what">'+what+'</div>'
+    +'<div class="al-fields"><input name="nombre" placeholder="Tu nombre" autocomplete="name" required value="'+esc(saved.nombre||"")+'"><input name="telefono" type="tel" inputmode="tel" placeholder="Tu WhatsApp" autocomplete="tel" required value="'+esc(saved.telefono||"")+'"></div>'
+    +'<p class="al-err" hidden></p><button class="al-send" type="submit">Avisame por WhatsApp</button></form>';
+  alertBox.querySelector("form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const f=e.currentTarget, nombre=f.nombre.value.trim(), telefono=f.telefono.value.trim(), err=f.querySelector(".al-err");
+    if(nombre.length<2||telefono.replace(/\D/g,"").length<6){err.hidden=false;err.textContent="Completá tu nombre y tu WhatsApp.";return;}
+    try{localStorage.setItem("braier-contacto",JSON.stringify({nombre,telefono}));}catch{}
+    const btn=f.querySelector(".al-send"); btn.disabled=true; btn.textContent="Enviando…";
+    const barrios=state.zona?(ZONA_GRUPOS[state.zona]||[state.zona]):[];
+    const ok=await sendContact({tipo:"busqueda",nombre,telefono,operation:state.op==="Todas"?"":state.op,tipo_web:state.type,barrios,
+      dorm:state.dorm||null,max:state.max?Number(state.max):null,moneda:state.cur,texto:state.q,resumen:active.join(" · ")});
+    if(ok){alertBox.dataset.sent="1";renderAlert(active);} else {btn.disabled=false;btn.textContent="Avisame por WhatsApp";err.hidden=false;err.textContent="No se pudo enviar. Probá de nuevo.";}
+  });
+}
 
 // ---------- Eventos del buscador ----------
 function toCatalog(){el("destacadas").scrollIntoView({behavior:"smooth"});}
 function setOp(op){state.op=(op&&op!=="Todas"&&state.op===op)?"Todas":(op||"Todas");render();}
 document.querySelectorAll("[data-op]").forEach(b=>b.addEventListener("click",()=>setOp(b.dataset.op)));
 document.querySelectorAll("[data-set-op]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();state.op=b.dataset.setOp;render();setMenu(false);toCatalog();}));
-document.querySelectorAll(".cat").forEach(c=>c.addEventListener("click",()=>{state.type=state.type===c.dataset.type?"":c.dataset.type;render();toCatalog();}));
+document.querySelectorAll(".hx-cat").forEach(c=>c.addEventListener("click",()=>{state.type=c.dataset.type;render();const row=c.parentElement;row.scrollTo({left:c.offsetLeft-(row.clientWidth-c.offsetWidth)/2,behavior:"smooth"});}));
 typeSelect.addEventListener("change",()=>{state.type=typeSelect.value;render();});
 let qTimer=null;
 qInput.addEventListener("input",()=>{clearTimeout(qTimer);qTimer=setTimeout(()=>{state.q=qInput.value.trim();render();},180);});

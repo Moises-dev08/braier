@@ -125,6 +125,8 @@ function factsOf(row, facetRows){
     banos:num(pick("banos"),/(\d+)\s*baño/i),
     m2:num(pick("sup_cubierta"),/(\d+)\s*m²/i),
     cochera:/^(s[ií]|\d)/i.test(pick("cochera"))||/cochera/i.test(meta),
+    mascotas:pick("mascotas"),
+    antiguedad:pick("antiguedad"),
   };
 }
 function mergeKey(row){return norm(row.property_type)+"|"+norm(row.card_title).replace(/\s+/g," ");}
@@ -151,6 +153,8 @@ export function buildListings(rows, facetRows=[]){
       const seen=new Set(); const images=[];
       byPhotos.forEach(r=>[...(r.braier_property_images||[])].sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).forEach(img=>{if(img.url&&!seen.has(img.url)){seen.add(img.url);images.push(img);}}));
       const offers=OPS.flatMap(op=>set.flatMap(offersOf).filter(o=>o.op===op).slice(0,1));
+      // Cartelitos que vienen del CRM: "Ingreso inmediato" y "Bajó de precio" (por operación).
+      offers.forEach(o=>{const f=facetRows.find(x=>x.property_id===o.rowId&&x.operation===o.op)||{};o.inmediato=f.ingreso_inmediato===true;o.bajo=f.bajo_precio===true;});
       const badges=[...new Set(set.flatMap(r=>r.badges||[]).filter(b=>!/alquilad|reservad|vendid/i.test(b)))];
       const base={
         id:main.id, ids:set.map(r=>r.id), raw:main, rows:set,
@@ -190,6 +194,40 @@ export async function fetchListings(){
   if(props.error) throw props.error;
   const rows=(props.data||[]).filter(r=>r.catalog_archived!==true);
   return buildListings(rows, Array.isArray(facets.data)?facets.data:[]);
+}
+
+// ---------- Cartelitos y textos cortos para las tarjetas ----------
+const NEW_DAYS = 7;
+export function listingBadges(l){
+  const live=l.offers.filter(o=>o.available);
+  const out=[];
+  if(l.available&&l.created&&Date.now()-l.created<NEW_DAYS*864e5) out.push({k:"new",t:"Nueva"});
+  if(live.some(o=>o.bajo)) out.push({k:"drop",t:"Bajó de precio"});
+  if(live.some(o=>o.inmediato)) out.push({k:"now",t:"Ingreso inmediato"});
+  return out;
+}
+// "Departamento de 1 dormitorio con balcón" → "Depto 1 dorm. con balcón" (solo para la tarjeta).
+export function shortTitle(l){
+  let t=String(l.title||"").split(" · ")[0];
+  t=t.replace(/^Departamentos?\b/i,m=>/s$/i.test(m)?"Deptos":"Depto").replace(/\bde tipolog[ií]a\s*/i,"").replace(/\b(?:de )?(\d+) dormitorios?\b/i,"$1 dorm.");
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+export function barrioOf(l){
+  const parts=l.facts.zona&&l.facts.zona!=="Otra"?l.facts.zona.split("/").map(x=>x.trim()):[];
+  const z=parts.length>1&&/^zona\b/i.test(parts[0])?parts[1]:(parts[0]||"");
+  return z||String(l.location||"").split(" · ")[0];
+}
+export function petsText(v){
+  const t=String(v||"").trim(); if(!t) return "";
+  if(/consultar/i.test(t)) return "Mascotas: consultar";
+  if(/^no\b/i.test(t)) return /perro/i.test(t)?"No se admiten perros":"No acepta mascotas";
+  if(/acepta|apto/i.test(t)) return /\b(1|una)\b/i.test(t)?"Acepta 1 mascota":"Acepta mascotas";
+  return "Mascotas: consultar";
+}
+export function ageText(v){
+  const t=String(v||"").trim(); if(!t) return "";
+  if(/estrenar/i.test(t)) return "A estrenar";
+  const n=t.match(/\d+/); return n?n[0]+" años":"";
 }
 
 export function offerFor(listing, op){

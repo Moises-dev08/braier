@@ -1,4 +1,4 @@
-import {fetchListings, OP_LABEL, PHONE_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact} from "./catalog-core.js";
+import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, barrioOf, shortTitle} from "./catalog-core.js";
 
 const root=document.getElementById("detail");
 function idFromUrl(){
@@ -27,14 +27,18 @@ function paragraphs(text){
 function similar(all, l){
   const mainOp=(l.offers.find(o=>o.available)||l.offers[0]||{}).op;
   const ref=sortValue((l.offers.find(o=>o.op===mainOp))||null);
-  return all.filter(x=>x.id!==l.id&&x.available&&x.type===l.type&&x.offers.some(o=>o.op===mainOp&&o.available))
-    .map(x=>{const v=sortValue(x.offers.find(o=>o.op===mainOp));const sameZone=x.facts.zona&&x.facts.zona===l.facts.zona?0:1;return {x,score:sameZone*1e12+(ref!=null&&v!=null?Math.abs(v-ref):5e11)};})
-    .sort((a,b)=>a.score-b.score).slice(0,3).map(s=>s.x);
+  const base=l.id.split("~")[0];
+  const pool=all.filter(x=>x.id.split("~")[0]!==base&&x.available&&x.offers.some(o=>o.op===mainOp&&o.available));
+  // Primero mismo tipo y mismo barrio, después mismo tipo, después el resto; dentro, el precio más parecido.
+  return pool.map(x=>{const v=sortValue(x.offers.find(o=>o.op===mainOp));
+      const tier=(x.type===l.type?0:2)+(x.facts.zona&&x.facts.zona===l.facts.zona?0:1);
+      return {x,score:tier*1e13+(x.images.length?0:5e12)+(ref!=null&&v!=null?Math.abs(v-ref):1e12)};})
+    .sort((a,b)=>a.score-b.score).slice(0,4).map(s=>s.x);
 }
 function miniCard(x){
   const offer=x.offers.find(o=>o.available)||x.offers[0];
   const img=x.images[0]?'<img alt="" src="'+esc(x.images[0].url)+'" loading="lazy">':placeholderHtml(x.type,"");
-  return '<a class="similar-card" href="'+propertyUrl(x)+'"><div class="similar-media">'+img+'</div><div class="similar-body"><strong>'+esc(offer?offer.label:"Consultar precio")+'</strong><span>'+esc(x.title)+'</span></div></a>';
+  return '<a class="similar-card" href="'+propertyUrl(x)+'"><div class="similar-media">'+img+'</div><div class="similar-body"><strong>'+esc(offer?offer.label:"Consultar precio")+'</strong><span>'+esc(shortTitle(x))+'</span><small>'+esc(barrioOf(x))+'</small></div></a>';
 }
 
 function render(l, all){
@@ -47,12 +51,16 @@ function render(l, all){
   if(images[0]) setMeta("og:image",new URL(images[0].url,location.origin).href,"property");
   let canon=document.querySelector('link[rel="canonical"]');if(!canon){canon=document.createElement("link");canon.rel="canonical";document.head.appendChild(canon);}canon.href=location.origin+propertyUrl(l);
 
+  // Fila de íconos: solo lo que el CRM tiene cargado (lo que falta no se muestra, nunca se inventa).
   const facts=[];
-  if(l.facts.dorm&&l.type!=="Locales")facts.push(["Dormitorios",l.facts.dorm]);
-  if(l.facts.banos)facts.push(["Baños",l.facts.banos]);
-  if(l.facts.m2)facts.push(["Superficie",l.facts.m2+" m²"]);
-  if(l.facts.cochera)facts.push(["Cochera","Sí"]);
-  if(l.facts.zona&&l.facts.zona!=="Otra")facts.push(["Barrio",l.facts.zona]);
+  if(l.facts.dorm&&l.type!=="Locales")facts.push(["🛏️",l.facts.dorm+" dorm."]);
+  if(l.facts.banos)facts.push(["🛁",l.facts.banos+" baño"+(l.facts.banos>1?"s":"")]);
+  if(l.facts.m2)facts.push(["📐",l.facts.m2+" m²"]);
+  if(l.facts.cochera)facts.push(["🚗","Cochera"]);
+  if(petsText(l.facts.mascotas))facts.push(["🐾",petsText(l.facts.mascotas)]);
+  if(ageText(l.facts.antiguedad))facts.push(["🏗️",ageText(l.facts.antiguedad)]);
+  if(barrioOf(l))facts.push(["📍",barrioOf(l)]);
+  const flags=listingBadges(l);
   const gallery=images.length
     ?'<div class="detail-gallery"><button class="detail-main" type="button" aria-label="Ver fotos en grande"><img id="mainPhoto" alt="'+esc(images[0].alt||l.title)+'" src="'+esc(images[0].url)+'"><span class="detail-count">1 / '+images.length+'</span></button>'
       +(images.length>1?'<div class="detail-thumbs">'+images.map((img,i)=>'<button type="button" class="detail-thumb'+(i?'':' active')+'" data-i="'+i+'" aria-label="Foto '+(i+1)+'"><img alt="" src="'+esc(img.url)+'" loading="lazy"></button>').join("")+'</div>':'')+'</div>'
@@ -66,22 +74,23 @@ function render(l, all){
     +notAvailable
     +'<div class="detail-grid">'
       +'<div class="detail-left">'+gallery
-        +'<section class="detail-card detail-description"><h2>Descripción</h2>'+(paragraphs(l.description)||'<p>Consultanos para recibir más información sobre esta propiedad.</p>')
+        +'<section class="detail-card detail-description"><h2>Descripción</h2><div class="dx-clamp" id="dxDesc">'+(paragraphs(l.description)||'<p>Consultanos para recibir más información sobre esta propiedad.</p>')
         +(l.features.length?'<ul class="detail-features">'+l.features.map(f=>'<li>'+esc(f)+'</li>').join("")+'</ul>':'')
-        +'</section>'
+        +'</div><button class="dx-more" type="button" id="dxMore" hidden>Ver toda la descripción</button></section>'
         +'<section class="detail-card detail-map"><h2>Ubicación</h2><p>'+esc(l.location)+'</p><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z=14&output=embed"></iframe></div><small>Ubicación aproximada. Te pasamos la dirección exacta por WhatsApp.</small></section>'
       +'</div>'
       +'<aside class="detail-side"><div class="detail-panel">'
-        +'<div class="detail-chips">'+l.offers.map(o=>'<span class="badge'+(o.available?'':' badge-off')+'">'+esc(OP_LABEL[o.op].toUpperCase())+(o.available?'':' · '+esc(o.status.toUpperCase()))+'</span>').join("")+'</div>'
+        +'<div class="detail-chips">'+l.offers.map(o=>'<span class="badge'+(o.available?'':' badge-off')+'">'+esc(OP_LABEL[o.op].toUpperCase())+(o.available?'':' · '+esc(o.status.toUpperCase()))+'</span>').join("")+flags.map(b=>'<span class="pc-flag pc-'+b.k+'">'+esc(b.t)+'</span>').join("")+'</div>'
         +'<h1>'+esc(l.title)+'</h1><p class="detail-location">'+esc(l.location)+'</p>'
         +'<div class="detail-prices">'+offers.map(o=>'<div><small>'+esc(OP_LABEL[o.op])+'</small><strong>'+esc(o.label)+'</strong></div>').join("")+'</div>'
         +(l.note?'<p class="detail-note">'+esc(l.note)+'</p>':'')
-        +(facts.length?'<dl class="detail-facts">'+facts.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl>':'')
+        +(facts.length?'<ul class="dx-icons">'+facts.map(([i,v])=>'<li><span aria-hidden="true">'+i+'</span>'+esc(v)+'</li>').join("")+'</ul>':'')
         +(l.contract?'<p class="detail-contract">'+esc(l.contract)+'</p>':'')
-        +'<a class="property-contact" id="consultBtn" href="'+waLink(waText)+'" target="_blank" rel="noopener">Consultar por WhatsApp · '+esc(PHONE_LABEL)+'</a>'
+        +'<a class="property-contact" id="consultBtn" href="'+waLink(waText)+'" target="_blank" rel="noopener">Consultar por WhatsApp</a>'
         +'<button class="detail-share" type="button">Compartir esta propiedad</button>'
       +'</div></aside>'
     +'</div>'
+    +'<div class="dx-bar"><div class="dx-bar-price">'+offers.map(o=>'<small>'+esc(OP_LABEL[o.op])+'</small><strong>'+esc(o.label)+'</strong>').slice(0,1).join("")+'</div><button class="dx-bar-btn" type="button" id="barConsult">Consultar</button></div>'
     +(sims.length?'<section class="detail-similar"><h2>Propiedades similares</h2><div class="similar-grid">'+sims.map(miniCard).join("")+'</div></section>':'');
 
   // Galería
@@ -103,6 +112,11 @@ function render(l, all){
     area.addEventListener("touchstart",e=>{startX=e.touches[0].clientX},{passive:true});
     area.addEventListener("touchend",e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>35){const n=index+(dx<0?1:-1);box.hidden?show(n):boxShow(n);}startX=null;},{passive:true});
   });
+  // Descripción larga: se ve una parte y "Ver toda la descripción".
+  const dx=root.querySelector("#dxDesc"), more=root.querySelector("#dxMore");
+  if(dx&&more&&dx.scrollHeight>dx.clientHeight+40){more.hidden=false;more.addEventListener("click",()=>{dx.classList.add("open");more.hidden=true;});}
+  else if(dx) dx.classList.add("open");
+  document.body.classList.add("has-dx-bar");
   // Consulta: antes de abrir WhatsApp pide nombre y WhatsApp, y la deja anotada en el CRM.
   bindConsult(l, waText);
   // Compartir
@@ -139,6 +153,7 @@ function bindConsult(l, waText){
   // El botón grande y el globito verde de WhatsApp de esta página abren lo mismo.
   btn.addEventListener("click",open);
   document.querySelector("a.whatsapp")?.addEventListener("click",open);
+  root.querySelector("#barConsult")?.addEventListener("click",open);
   wrap.querySelector("#consultClose").addEventListener("click",close);
   wrap.addEventListener("click",e=>{if(e.target===wrap)close();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wrap.classList.contains("open"))close();});
