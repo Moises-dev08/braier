@@ -196,6 +196,13 @@ export async function fetchListings(){
   return buildListings(rows, Array.isArray(facets.data)?facets.data:[]);
 }
 
+// Foto achicada con el servicio de imágenes de Netlify (solo en la web publicada; en pruebas, la original).
+export function thumb(url, w){
+  if(typeof location!=="undefined"&&/braierpropiedades\.com$|netlify\.app$/.test(location.hostname))
+    return "/.netlify/images?url="+encodeURIComponent(url)+"&w="+w+"&fm=webp&q=70";
+  return url;
+}
+
 // ---------- Cartelitos y textos cortos para las tarjetas ----------
 const NEW_DAYS = 7;
 export function listingBadges(l){
@@ -214,8 +221,24 @@ export function shortTitle(l){
 }
 export function barrioOf(l){
   const parts=l.facts.zona&&l.facts.zona!=="Otra"?l.facts.zona.split("/").map(x=>x.trim()):[];
-  const z=parts.length>1&&/^zona\b/i.test(parts[0])?parts[1]:(parts[0]||"");
+  // "Zona Sur / Quintas de los Nores": el barrio fino solo si la dirección lo confirma; si no, "Zona Sur".
+  const z=parts.length>1&&/^zona\b/i.test(parts[0])?(norm(l.location).includes(norm(parts[1]))?parts[1]:parts[0]):(parts[0]||"");
   return z||String(l.location||"").split(" · ")[0];
+}
+// Título de tarjeta: tipo corto + barrio ("Depto 1 dorm. en Güemes"), para que se identifique de un vistazo.
+export function cardTitle(l){
+  const t=shortTitle(l).replace(/,\s*[\d.,]+\s*m²\s*$/,""), b=barrioOf(l);
+  if(!b||norm(t).includes(norm(b))) return t;
+  return t+" en "+b;
+}
+// Calle o complejo, debajo del título ("Alvear 53", "Complejo Tamar"). Si coincide con el barrio, usa la dirección.
+export function placeOf(l){
+  const b=norm(barrioOf(l));
+  const ok=s=>s&&norm(s)!==b&&!b.includes(norm(s));
+  const fromTitle=String(l.title||"").split(" · ").slice(1).join(" ").split(",")[0].trim();
+  if(ok(fromTitle)) return fromTitle;
+  const fromLoc=String(l.location||"").replace(/^📍\s*/,"").split(/\s*[·|]\s*/)[0].trim();
+  return ok(fromLoc)?fromLoc:"";
 }
 export function petsText(v){
   const t=String(v||"").trim(); if(!t) return "";

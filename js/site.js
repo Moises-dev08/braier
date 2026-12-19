@@ -1,4 +1,4 @@
-import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, shortTitle, barrioOf} from "./catalog-core.js";
+import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, shortTitle, barrioOf, cardTitle, placeOf, thumb} from "./catalog-core.js";
 
 // Link viejo que mandaba el CRM: /?propiedad=ID → /propiedad/ID
 const legacyId=new URLSearchParams(location.search).get("propiedad");
@@ -44,6 +44,7 @@ const typeSelect=el("typeSelect"), qInput=el("searchText"), zonaSelect=el("zonaS
 let listings=[], loaded=false;
 
 function syncControls(){
+  const opsBox=document.querySelector(".hx-ops"); if(opsBox) opsBox.dataset.sel=state.op;
   document.querySelectorAll("[data-op]").forEach(b=>{const on=b.dataset.op===state.op;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
   document.querySelectorAll("[data-set-op]").forEach(b=>{const on=b.dataset.setOp===state.op;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
   const all=state.op==="Todas"&&!state.type&&!state.q&&!state.zona&&!state.dorm&&!state.max;
@@ -111,8 +112,8 @@ function cardHtml(l, rented=false){
   return '<article class="pc'+(rented?' pc-rented':'')+(imgs.length?'':' pc-nophoto')+'" data-href="'+url+'" data-property-id="'+esc(l.id)+'">'
     +'<div class="pc-media">'+media+'<div class="pc-tags">'+ops+flags+'</div></div>'
     +'<div class="pc-body">'+priceBlock(l)
-      +'<h3 class="pc-title"><a href="'+url+'">'+esc(shortTitle(l))+'</a></h3>'
-      +'<div class="pc-place"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><strong>'+esc(barrioOf(l))+'</strong></div>'
+      +'<h3 class="pc-title"><a href="'+url+'">'+esc(cardTitle(l))+'</a></h3>'
+      +(placeOf(l)?'<div class="pc-place"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>'+esc(placeOf(l))+'</span></div>':'')
       +(facts.length?'<div class="pc-facts">'+facts.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':'')
       +note
     +'</div></article>';
@@ -228,6 +229,10 @@ async function loadCatalog(){
       +(atajos.length?'<optgroup label="Atajos">'+atajos.map(g=>'<option value="'+esc(g)+'">'+esc(g)+' (todos)</option>').join("")+'</optgroup>':'')
       +'<optgroup label="Barrios">'+zonas.map(z=>'<option value="'+esc(z)+'">'+esc(z)+'</option>').join("")+'</optgroup>';
     loaded=true; cards.classList.remove("is-loading"); render();
+    // Fondo del buscador: mosaico con fotos de propiedades disponibles (se actualiza solo).
+    const bg=document.querySelector(".hx-bg");
+    if(bg){const pics=listings.filter(l=>l.available&&l.images.length).slice(0,8).map(l=>thumb(l.images[0].url,360));
+      bg.innerHTML=pics.map(u=>'<img alt="" src="'+esc(u)+'" loading="lazy" decoding="async">').join("");bg.classList.add("on");}
     // Cotización del día para ordenar por precio mezclando pesos y dólares.
     loadUsdRate().then(ok=>{if(ok&&(state.sort==="menor"||state.sort==="mayor"))render();});
     if(location.search&&location.hash!=="#destacadas"&&(state.q||state.type||state.op!=="Todas"))toCatalog();

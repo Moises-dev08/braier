@@ -1,4 +1,4 @@
-import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, barrioOf, shortTitle} from "./catalog-core.js";
+import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, barrioOf, shortTitle, cardTitle, placeOf} from "./catalog-core.js";
 
 const root=document.getElementById("detail");
 function idFromUrl(){
@@ -38,7 +38,7 @@ function similar(all, l){
 function miniCard(x){
   const offer=x.offers.find(o=>o.available)||x.offers[0];
   const img=x.images[0]?'<img alt="" src="'+esc(x.images[0].url)+'" loading="lazy">':placeholderHtml(x.type,"");
-  return '<a class="similar-card" href="'+propertyUrl(x)+'"><div class="similar-media">'+img+'</div><div class="similar-body"><strong>'+esc(offer?offer.label:"Consultar precio")+'</strong><span>'+esc(shortTitle(x))+'</span><small>'+esc(barrioOf(x))+'</small></div></a>';
+  return '<a class="similar-card" href="'+propertyUrl(x)+'"><div class="similar-media">'+img+'</div><div class="similar-body"><strong>'+esc(offer?offer.label:"Consultar precio")+'</strong><span>'+esc(cardTitle(x))+'</span><small>'+esc(placeOf(x))+'</small></div></a>';
 }
 
 function render(l, all){
@@ -117,6 +117,8 @@ function render(l, all){
   if(dx&&more&&dx.scrollHeight>dx.clientHeight+40){more.hidden=false;more.addEventListener("click",()=>{dx.classList.add("open");more.hidden=true;});}
   else if(dx) dx.classList.add("open");
   document.body.classList.add("has-dx-bar");
+  // Fondo "ambiente" tomado de la foto principal (se ve a través del vidrio del recuadro de datos).
+  if(images[0]) document.body.style.setProperty("--amb","url('"+String(images[0].url).replace(/'/g,"%27")+"')");
   // Consulta: antes de abrir WhatsApp pide nombre y WhatsApp, y la deja anotada en el CRM.
   bindConsult(l, waText);
   // Compartir
