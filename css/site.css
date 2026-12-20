@@ -1522,3 +1522,6 @@ body.menu-open .side-social{opacity:0;pointer-events:none}
 .wa-glass-svg{width:27px;height:27px;display:block;filter:drop-shadow(0 1px 1px rgba(0,60,25,.25))}
 @media(max-width:620px){.whatsapp{width:62px!important;height:62px!important}.wa-glass-in{width:46px;height:46px}.wa-glass-svg{width:26px;height:26px}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.whatsapp{background:rgba(255,255,255,.85)!important}}
+/* Vidrio líquido con distorsión (solo Chrome/Android; lo activa js/liquid.js) */
+html.lg-distort :is(.header,.side-social,.hx-ops,.hx-search,.hx-cat,.hx-filt,.pc-gtitle,.whatsapp,.detail-panel,.detail-card,.map-chip,.dx-bar){
+  -webkit-backdrop-filter:url(#lgd) blur(1.5px) saturate(170%)!important;backdrop-filter:url(#lgd) blur(1.5px) saturate(170%)!important}
