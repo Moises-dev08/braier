@@ -1502,7 +1502,7 @@ body.menu-open .side-social{opacity:0;pointer-events:none}
   .detail-panel{background:#14232b!important}.dx-bar{background:#fff!important}.pc-op{background:#fff!important}
 }
 /* Íconos de tipos más grandes, mismo cuadro */
-.hx-cat,.hx-filt{gap:2px!important;padding:3px 2px!important}
-.hx-cat img{width:34px!important;height:34px!important}
-.hx-cat svg,.hx-filt svg{width:30px;height:30px}
-@media(min-width:900px){.hx-cat img{width:42px!important;height:42px!important}.hx-cat svg,.hx-filt svg{width:36px;height:36px}}
+.hx-cat,.hx-filt{gap:1px!important;padding:1px 2px!important}
+.hx-cat img{width:40px!important;height:40px!important}
+.hx-cat svg,.hx-filt svg{width:34px;height:34px}
+@media(min-width:900px){.hx-cat img{width:50px!important;height:50px!important}.hx-cat svg,.hx-filt svg{width:42px;height:42px}}
