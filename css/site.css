@@ -1506,3 +1506,7 @@ body.menu-open .side-social{opacity:0;pointer-events:none}
 .hx-cat img{width:40px!important;height:40px!important}
 .hx-cat svg,.hx-filt svg{width:34px;height:34px}
 @media(min-width:900px){.hx-cat img{width:50px!important;height:50px!important}.hx-cat svg,.hx-filt svg{width:42px;height:42px}}
+/* Redes de arriba un poco más grandes */
+.top-social{gap:16px!important}
+.top-social-link{width:38px!important;height:38px!important;flex:0 0 38px!important;border-radius:10px!important}
+@media(min-width:900px){.top-social-link{width:40px!important;height:40px!important;flex-basis:40px!important}}
