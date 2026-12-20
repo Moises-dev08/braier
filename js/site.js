@@ -101,7 +101,7 @@ function cardHtml(l, rented=false){
   const ops=l.offers.map(o=>'<span class="pc-op'+(o.available?'':' off')+'">'+esc(OP_LABEL[o.op])+(o.available?'':' · '+esc(o.status))+'</span>').join("");
   const flags=rented?"":listingBadges(l).map(b=>'<span class="pc-flag pc-'+b.k+'">'+esc(b.t)+'</span>').join("");
   const media=imgs.length
-    ?'<div class="pc-slider" data-n="'+imgs.length+'"><div class="pc-track">'+imgs.map((img,i)=>'<img alt="'+esc(img.alt||l.title)+'" src="'+esc(img.url)+'"'+(i?' loading="lazy"':'')+'>').join("")+'</div>'
+    ?'<div class="pc-slider" data-n="'+imgs.length+'"><div class="pc-track">'+imgs.map((img,i)=>'<img alt="'+esc(img.alt||l.title)+'" src="'+esc(thumb(img.url,800))+'"'+(i?' loading="lazy"':'')+'>').join("")+'</div>'
       +(imgs.length>1?'<button class="pc-nav pc-prev" type="button" aria-label="Foto anterior">‹</button><button class="pc-nav pc-next" type="button" aria-label="Foto siguiente">›</button><span class="pc-count">1 / '+imgs.length+'</span>':'')+'</div>'
     :placeholderHtml(l.type);
   const facts=[];

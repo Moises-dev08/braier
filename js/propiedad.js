@@ -1,4 +1,4 @@
-import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, whereOf, shortTitle, cardTitle, placeOf} from "./catalog-core.js";
+import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, whereOf, shortTitle, cardTitle, placeOf, thumb} from "./catalog-core.js";
 
 const root=document.getElementById("detail");
 function idFromUrl(){
@@ -60,7 +60,7 @@ function similar(all, l){
 }
 function miniCard(x){
   const offer=x.offers.find(o=>o.available)||x.offers[0];
-  const img=x.images[0]?'<img alt="" src="'+esc(x.images[0].url)+'" loading="lazy">':placeholderHtml(x.type,"");
+  const img=x.images[0]?'<img alt="" src="'+esc(thumb(x.images[0].url,720))+'" loading="lazy">':placeholderHtml(x.type,"");
   return '<a class="similar-card" href="'+propertyUrl(x)+'"><div class="similar-media">'+img+'</div><div class="similar-body"><strong>'+esc(offer?offer.label:"Consultar precio")+'</strong><span>'+esc(cardTitle(x))+'</span><small>'+esc(placeOf(x))+'</small></div></a>';
 }
 
@@ -85,8 +85,8 @@ function render(l, all){
   // El barrio ya va en el título y la calle debajo: no se repite acá.
   const flags=listingBadges(l);
   const gallery=images.length
-    ?'<div class="detail-gallery"><button class="detail-main" type="button" aria-label="Ver fotos en grande"><img id="mainPhoto" alt="'+esc(images[0].alt||l.title)+'" src="'+esc(images[0].url)+'"><span class="detail-count">1 / '+images.length+'</span></button>'
-      +(images.length>1?'<button class="dm-nav dm-prev" type="button" aria-label="Foto anterior">‹</button><button class="dm-nav dm-next" type="button" aria-label="Foto siguiente">›</button><div class="detail-thumbs">'+images.map((img,i)=>'<button type="button" class="detail-thumb'+(i?'':' active')+'" data-i="'+i+'" aria-label="Foto '+(i+1)+'"><img alt="" src="'+esc(img.url)+'" loading="lazy"></button>').join("")+'</div>':'')+'</div>'
+    ?'<div class="detail-gallery"><button class="detail-main" type="button" aria-label="Ver fotos en grande"><img id="mainPhoto" alt="'+esc(images[0].alt||l.title)+'" src="'+esc(thumb(images[0].url,1200))+'"><span class="detail-count">1 / '+images.length+'</span></button>'
+      +(images.length>1?'<button class="dm-nav dm-prev" type="button" aria-label="Foto anterior">‹</button><button class="dm-nav dm-next" type="button" aria-label="Foto siguiente">›</button><div class="detail-thumbs">'+images.map((img,i)=>'<button type="button" class="detail-thumb'+(i?'':' active')+'" data-i="'+i+'" aria-label="Foto '+(i+1)+'"><img alt="" src="'+esc(thumb(img.url,240))+'" loading="lazy"></button>').join("")+'</div>':'')+'</div>'
     :'<div class="detail-gallery detail-gallery-empty">'+placeholderHtml(l.type,"Fotos próximamente · pedilas por WhatsApp")+'</div>';
   const waText="Hola Braier Propiedades, quisiera consultar por: "+l.title+" ("+location.origin+propertyUrl(l)+")";
   const mapQuery=l.location.replace(/\s·\s/g,", ")+(/c[oó]rdoba/i.test(l.location)?"":", Córdoba");
@@ -131,12 +131,12 @@ function render(l, all){
   // Galería
   let index=0;
   const main=root.querySelector("#mainPhoto"), count=root.querySelector(".detail-count"), thumbs=[...root.querySelectorAll(".detail-thumb")];
-  const show=i=>{if(!images.length)return;index=(i+images.length)%images.length;main.src=images[index].url;count.textContent=(index+1)+" / "+images.length;thumbs.forEach((t,j)=>t.classList.toggle("active",j===index));};
+  const show=i=>{if(!images.length)return;index=(i+images.length)%images.length;main.src=thumb(images[index].url,1200);count.textContent=(index+1)+" / "+images.length;thumbs.forEach((t,j)=>t.classList.toggle("active",j===index));};
   thumbs.forEach(t=>t.addEventListener("click",()=>show(Number(t.dataset.i))));
   root.querySelector(".dm-prev")?.addEventListener("click",()=>show(index-1));
   root.querySelector(".dm-next")?.addEventListener("click",()=>show(index+1));
   const box=document.getElementById("lightbox"), boxImg=box.querySelector("img"), boxCount=box.querySelector(".lightbox-count");
-  const boxShow=i=>{show(i);boxImg.src=images[index].url;boxCount.textContent=(index+1)+" / "+images.length;};
+  const boxShow=i=>{show(i);boxImg.src=thumb(images[index].url,1800);boxCount.textContent=(index+1)+" / "+images.length;};
   root.querySelector(".detail-main")?.addEventListener("click",()=>{box.hidden=false;document.body.classList.add("menu-open");boxShow(index);});
   const closeBox=()=>{box.hidden=true;document.body.classList.remove("menu-open");};
   box.querySelector(".lightbox-close").addEventListener("click",closeBox);
@@ -159,7 +159,7 @@ function render(l, all){
     new IntersectionObserver(([en])=>document.body.classList.toggle("dx-bar-on",!en.isIntersecting&&en.boundingClientRect.top<0)).observe(cb);
   } else document.body.classList.add("dx-bar-on");
   // Fondo "ambiente" tomado de la foto principal (se ve a través del vidrio del recuadro de datos).
-  if(images[0]) document.body.style.setProperty("--amb","url('"+String(images[0].url).replace(/'/g,"%27")+"')");
+  if(images[0]) document.body.style.setProperty("--amb","url('"+String(thumb(images[0].url,320)).replace(/'/g,"%27")+"')");
   // Consulta: antes de abrir WhatsApp pide nombre y WhatsApp, y la deja anotada en el CRM.
   bindConsult(l, waText);
   // Compartir
