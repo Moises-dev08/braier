@@ -1510,3 +1510,15 @@ body.menu-open .side-social{opacity:0;pointer-events:none}
 .top-social{gap:16px!important}
 .top-social-link{width:38px!important;height:38px!important;flex:0 0 38px!important;border-radius:10px!important}
 @media(min-width:900px){.top-social-link{width:40px!important;height:40px!important;flex-basis:40px!important}}
+/* Botón flotante de WhatsApp: vidrio líquido redondo (como la barrita de redes) con el logo en vector, nítido */
+.whatsapp{width:64px!important;height:64px!important;border-radius:999px!important;padding:0!important;overflow:visible!important;
+  background:rgba(255,255,255,.42)!important;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),inset 0 -8px 16px rgba(255,255,255,.18),0 12px 30px rgba(16,47,61,.28)!important;
+  transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.whatsapp:active{transform:scale(.94)}
+.wa-glass-in{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+  background:radial-gradient(120% 90% at 30% 15%,#6BF08F 0%,#2FD366 45%,#1DAA52 100%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -3px 6px rgba(0,70,30,.25),0 3px 8px rgba(17,120,60,.35)}
+.wa-glass-svg{width:27px;height:27px;display:block;filter:drop-shadow(0 1px 1px rgba(0,60,25,.25))}
+@media(max-width:620px){.whatsapp{width:62px!important;height:62px!important}.wa-glass-in{width:46px;height:46px}.wa-glass-svg{width:26px;height:26px}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.whatsapp{background:rgba(255,255,255,.85)!important}}
