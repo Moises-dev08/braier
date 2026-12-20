@@ -56,12 +56,19 @@ function similar(all, l){
   return pool.map(x=>{const v=sortValue(x.offers.find(o=>o.op===mainOp));
       const tier=(x.type===l.type?0:2)+(x.facts.zona&&x.facts.zona===l.facts.zona?0:1);
       return {x,score:tier*1e13+(x.images.length?0:5e12)+(ref!=null&&v!=null?Math.abs(v-ref):1e12)};})
-    .sort((a,b)=>a.score-b.score).slice(0,4).map(s=>s.x);
+    .sort((a,b)=>a.score-b.score).slice(0,6).map(s=>{
+      const x=s.x, v=sortValue(x.offers.find(o=>o.op===mainOp));
+      const why=[];
+      if(x.facts.zona&&x.facts.zona===l.facts.zona&&x.facts.zona!=="Otra") why.push("Mismo barrio");
+      else if(x.type===l.type) why.push("Mismo tipo");
+      if(ref&&v&&Math.abs(v-ref)/ref<=0.2) why.push("Precio parecido");
+      return {...x,why:why.slice(0,2)};
+    });
 }
 function miniCard(x){
   const offer=x.offers.find(o=>o.available)||x.offers[0];
   const img=x.images[0]?'<img alt="" src="'+esc(thumb(x.images[0].url,720))+'" loading="lazy">':placeholderHtml(x.type,"");
-  return '<a class="similar-card" href="'+propertyUrl(x)+'"><div class="similar-media">'+img+'</div><div class="similar-body"><strong>'+esc(offer?offer.label:"Consultar precio")+'</strong><span>'+esc(cardTitle(x))+'</span><small>'+esc(placeOf(x))+'</small></div></a>';
+  return '<a class="similar-card" href="'+propertyUrl(x)+'"><div class="similar-media">'+img+((x.why||[]).length?'<span class="similar-why">'+x.why.map(esc).join(" · ")+'</span>':'')+'</div><div class="similar-body"><strong>'+esc(offer?offer.label:"Consultar precio")+'</strong><span>'+esc(cardTitle(x))+'</span><small>'+esc(placeOf(x))+'</small></div></a>';
 }
 
 function render(l, all){
@@ -90,7 +97,8 @@ function render(l, all){
     :'<div class="detail-gallery detail-gallery-empty">'+placeholderHtml(l.type,"Fotos próximamente · pedilas por WhatsApp")+'</div>';
   const waText="Hola Braier Propiedades, quisiera consultar por: "+l.title+" ("+location.origin+propertyUrl(l)+")";
   const mapQuery=l.location.replace(/\s·\s/g,", ")+(/c[oó]rdoba/i.test(l.location)?"":", Córdoba");
-  const notAvailable=!l.available?'<div class="detail-alert">Esta propiedad ya no está disponible. <a href="'+waLink("Hola Braier Propiedades, busco algo parecido a: "+l.title)+'" target="_blank" rel="noopener">Pedinos algo parecido</a>.</div>':'';
+  const stOffer=l.offers.find(o=>!o.available)||l.offers[0]||{}, stTxt=/vendid/i.test(stOffer.status||"")?"vendida":/alquilad/i.test(stOffer.status||"")?"alquilada":"reservada";
+  const notAvailable=!l.available?'<div class="detail-alert detail-gone"><span class="gone-stamp gone-'+stTxt+'">'+stTxt.toUpperCase()+'</span><div><strong>Esta propiedad ya está '+stTxt+'.</strong><p>Pero seguro tenemos algo parecido. Mirá las de abajo o contanos qué buscás y te avisamos apenas entre algo así.</p><a class="gone-wa" href="'+waLink("Hola Braier Propiedades, busco algo parecido a: "+l.title)+'" target="_blank" rel="noopener">Pedinos algo parecido</a></div></div>':'';
   const sims=similar(all,l);
   const desc2=structured(l.description,l.features);
   const where=whereOf(l), place=placeOf(l);
@@ -126,7 +134,7 @@ function render(l, all){
       +'</div></aside>'
     +'</div>'
     +'<div class="dx-bar"><div class="dx-bar-price">'+offers.map(o=>'<small>'+esc(OP_LABEL[o.op])+'</small><strong>'+esc(o.label)+'</strong>').slice(0,1).join("")+'</div><button class="dx-bar-btn" type="button" id="barConsult">Consultar</button></div>'
-    +(sims.length?'<section class="detail-similar"><h2>Propiedades similares</h2><div class="similar-grid">'+sims.map(miniCard).join("")+'</div></section>':'');
+    +(sims.length?'<section class="detail-similar"><h2>Propiedades parecidas</h2><p class="similar-lede">'+(l.available?'Otras opciones que te pueden gustar.':'Esta ya no está, pero mirá estas que sí están disponibles.')+'</p><div class="similar-grid">'+sims.map(miniCard).join("")+'</div></section>':'');
 
   // Galería
   let index=0;

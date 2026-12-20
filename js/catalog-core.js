@@ -127,6 +127,8 @@ function factsOf(row, facetRows){
     cochera:/^(s[ií]|\d)/i.test(pick("cochera"))||/cochera/i.test(meta),
     mascotas:pick("mascotas"),
     antiguedad:pick("antiguedad"),
+    // Ubicación para el mapa: solo si está cargada y confirmada. geo = "exacta" (dirección) o "barrio" (aproximada).
+    lat:Number(pick("lat"))||null, lng:Number(pick("lng"))||null, geo:pick("geo"),
   };
 }
 function mergeKey(row){return norm(row.property_type)+"|"+norm(row.card_title).replace(/\s+/g," ");}

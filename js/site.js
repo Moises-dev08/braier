@@ -1,3 +1,4 @@
+import {hasGeo, showMap} from "./map.js";
 import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, cardTitle, placeOf, thumb} from "./catalog-core.js";
 
 // Link viejo que mandaba el CRM: /?propiedad=ID → /propiedad/ID
@@ -16,13 +17,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){setMenu(false);clos
 // ---------- Estado del buscador (se refleja en el link para poder compartirlo) ----------
 const OP_SLUG={venta:"Venta",alquiler:"Alquiler",temporario:"Temporal"};
 const SLUG_OP={Venta:"venta",Alquiler:"alquiler",Temporal:"temporario"};
-const state={op:"Todas",type:"",q:"",zona:"",dorm:0,max:"",cur:"ARS",sort:"destacadas"};
+const state={op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",curSet:false,sort:"destacadas",view:"list"};
 (function readUrl(){
   const p=new URLSearchParams(location.search);
   state.op=OP_SLUG[norm(p.get("op"))]||"Todas";
   const t=TYPE_ORDER.find(x=>norm(x)===norm(p.get("tipo")));state.type=t||"";
   state.q=p.get("q")||""; state.zona=p.get("zona")||""; state.dorm=Number(p.get("dorm"))||0;
-  state.max=p.get("max")||""; state.cur=p.get("moneda")==="USD"?"USD":"ARS"; state.sort=p.get("orden")||"destacadas";
+  state.max=p.get("max")||""; state.min=p.get("min")||""; state.curSet=!!p.get("moneda"); state.cur=p.get("moneda")==="USD"?"USD":"ARS"; state.sort=p.get("orden")||"destacadas"; state.view=p.get("vista")==="mapa"?"map":"list";
 })();
 function writeUrl(){
   const p=new URLSearchParams();
@@ -31,29 +32,41 @@ function writeUrl(){
   if(state.q)p.set("q",state.q);
   if(state.zona)p.set("zona",state.zona);
   if(state.dorm)p.set("dorm",state.dorm);
-  if(state.max){p.set("max",state.max);p.set("moneda",state.cur);}
+  if(state.max||state.min){if(state.max)p.set("max",state.max);if(state.min)p.set("min",state.min);p.set("moneda",state.cur);}
   if(state.sort!=="destacadas")p.set("orden",state.sort);
+  if(state.view==="map")p.set("vista","mapa");
   const qs=p.toString();
   history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+location.hash);
 }
 
 const el=id=>document.getElementById(id);
-const typeSelect=el("typeSelect"), qInput=el("searchText"), zonaSelect=el("zonaSelect"), dormSelect=el("dormSelect"),
-      maxInput=el("maxPrice"), curSelect=el("currencySelect"), sortSelect=el("sortSelect"), cards=el("cards"),
-      resultBar=el("resultBar"), emptyState=el("emptyState"), rentedBox=el("rentedBox");
+const typeSelect=el("typeSelect"), qInput=el("searchText"), zonaSelect=el("zonaSelect"), dormChips=el("dormChips"), priceChips=el("priceChips"), curToggle=el("curToggle"),
+      sortSelect=el("sortSelect"), cards=el("cards"),
+      resultBar=el("resultBar"), emptyState=el("emptyState"), rentedBox=el("rentedBox"), viewToggle=el("viewToggle"), mapWrap=el("mapWrap");
 let listings=[], loaded=false;
 
+// Precios para tocar (sin escribir). Cambian según la moneda y la operación.
+const fmtN=n=>Number(n).toLocaleString("es-AR");
+function priceBands(){
+  const usd=state.cur==="USD", venta=state.op==="Venta"||(state.op==="Todas"&&usd);
+  const cuts=usd?(venta?[60000,120000,200000]:[500,1000]):(venta?[50000000,100000000]:[500000,1000000]);
+  const sym=usd?"USD ":"$";
+  return [...cuts.map(c=>({max:String(c),t:"Hasta "+sym+fmtN(c)})),{min:String(cuts[cuts.length-1]),t:"Más de "+sym+fmtN(cuts[cuts.length-1])}];
+}
 function syncControls(){
   const opsBox=document.querySelector(".hx-ops"); if(opsBox) opsBox.dataset.sel=state.op;
   document.querySelectorAll("[data-op]").forEach(b=>{const on=b.dataset.op===state.op;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
   document.querySelectorAll("[data-set-op]").forEach(b=>{const on=b.dataset.setOp===state.op;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
-  const all=state.op==="Todas"&&!state.type&&!state.q&&!state.zona&&!state.dorm&&!state.max;
+  const all=state.op==="Todas"&&!state.type&&!state.q&&!state.zona&&!state.dorm&&!state.max&&!state.min;
   document.querySelectorAll("[data-show-all]").forEach(b=>{b.classList.toggle("active",all);b.setAttribute("aria-pressed",all?"true":"false")});
   document.querySelectorAll(".hx-cat").forEach(c=>{const on=c.dataset.type===state.type;c.classList.toggle("active",on);c.setAttribute("aria-pressed",on?"true":"false")});
-  typeSelect.value=state.type; qInput.value=state.q; dormSelect.value=String(state.dorm||"");
-  maxInput.value=state.max?Number(state.max).toLocaleString("es-AR"):""; curSelect.value=state.cur; sortSelect.value=state.sort;
+  typeSelect.value=state.type; qInput.value=state.q;
+  sortSelect.value=state.sort;
+  dormChips.querySelectorAll(".chip").forEach(c=>{const on=Number(c.dataset.dorm)===(state.dorm||0);c.classList.toggle("on",on);c.setAttribute("aria-pressed",on?"true":"false")});
+  curToggle.querySelectorAll("button").forEach(b=>{const on=b.dataset.cur===state.cur;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
+  const bands=priceBands(); priceChips.innerHTML=bands.map(b=>'<button type="button" class="chip'+((b.max||"")===state.max&&(b.min||"")===state.min?' on':'')+'" data-min="'+(b.min||"")+'" data-max="'+(b.max||"")+'">'+b.t+'</button>').join("");
   if(zonaSelect.querySelector('option[value="'+CSS.escape(state.zona)+'"]'))zonaSelect.value=state.zona;
-  const fx=!!(state.zona||state.dorm||state.max||state.sort!=="destacadas");
+  const fx=!!(state.zona||state.dorm||state.max||state.min||state.sort!=="destacadas");
   el("moreFilters").classList.toggle("has-active",fx); el("moreFiltersBtn").classList.toggle("has-active",fx);
 }
 
@@ -70,10 +83,10 @@ function matches(l, ignoreAvailability){
   if(state.zona&&!inZona(l.facts.zona,state.zona)) return false;
   if(state.dorm&&!(l.facts.dorm>=state.dorm)) return false;
   if(state.q){const words=norm(state.q).split(/\s+/).filter(Boolean);if(!words.every(w=>l.search.includes(w))) return false;}
-  if(state.max){
-    const max=Number(state.max);
+  if(state.max||state.min){
+    const max=state.max?Number(state.max):Infinity, min=state.min?Number(state.min):-1;
     const pool=state.op==="Todas"?l.offers.filter(o=>o.available):[offer];
-    if(!pool.some(o=>o&&o.amount!=null&&o.currency===state.cur&&o.amount<=max)) return false;
+    if(!pool.some(o=>o&&o.amount!=null&&o.currency===state.cur&&o.amount<=max&&o.amount>min)) return false;
   }
   if(ignoreAvailability) return true;
   return state.op==="Todas"?l.available:!!(offer&&offer.available);
@@ -96,6 +109,11 @@ function priceBlock(l){
   if(list.length===1) return '<div class="pc-price">'+esc(list[0].label)+'</div>';
   return '<div class="pc-price pc-multi">'+list.map(o=>'<span><small>'+esc(OP_LABEL[o.op])+'</small>'+esc(o.label)+'</span>').join("")+'</div>';
 }
+// Sello grande para las que ya no están: ALQUILADA / VENDIDA / RESERVADA.
+function stampOf(l){
+  const o=l.offers.find(x=>!x.available)||l.offers[0]; const st=o?String(o.status):"";
+  return /vendid/i.test(st)?{k:"v",t:"VENDIDA"}:/alquilad/i.test(st)?{k:"a",t:"ALQUILADA"}:/reservad/i.test(st)?{k:"r",t:"RESERVADA"}:{k:"r",t:st.toUpperCase()||"NO DISPONIBLE"};
+}
 function cardHtml(l, rented=false){
   const imgs=l.images, url=propertyUrl(l);
   const ops=l.offers.map(o=>'<span class="pc-op'+(o.available?'':' off')+'">'+esc(OP_LABEL[o.op])+(o.available?'':' · '+esc(o.status))+'</span>').join("");
@@ -111,7 +129,7 @@ function cardHtml(l, rented=false){
   if(l.facts.cochera)facts.push("Cochera");
   const note=l.note&&!rented?'<div class="pc-note">'+esc(l.note)+'</div>':'';
   return '<article class="pc'+(rented?' pc-rented':'')+(imgs.length?'':' pc-nophoto')+'" data-href="'+url+'" data-property-id="'+esc(l.id)+'">'
-    +'<div class="pc-media">'+media+'<div class="pc-tags">'+ops+flags+'</div></div>'
+    +'<div class="pc-media">'+media+(rented?(()=>{const s=stampOf(l);return '<span class="pc-stamp st-'+s.k+'">'+s.t+'</span>';})():'')+'<div class="pc-tags">'+ops+flags+'</div></div>'
     +'<div class="pc-body">'+priceBlock(l)
       +'<h3 class="pc-title"><a href="'+url+'">'+esc(cardTitle(l))+'</a></h3>'
       +(placeOf(l)?'<div class="pc-place"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>'+esc(placeOf(l))+'</span></div>':'')
@@ -134,6 +152,8 @@ function groupHtml(type, rows){
 }
 function render(){
   if(!loaded) return;
+  // Moneda sugerida: en venta, dólares; en alquiler, pesos (hasta que la persona elija otra).
+  if(!state.curSet&&!state.max&&!state.min) state.cur=(state.op==="Venta")?"USD":"ARS";
   let visible=sortList(listings.filter(l=>matches(l,false)));
   if(state.op==="Todas") visible=mergeOps(visible);
   const sorted=state.sort!=="destacadas";
@@ -143,7 +163,7 @@ function render(){
   const label=visible.length===1?"1 propiedad":visible.length+" propiedades";
   cards.innerHTML=visible.length?'<div class="pc-list">'+body+'</div>':"";
   emptyState.hidden=visible.length!==0;
-  const active=[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max?"hasta "+(state.cur==="USD"?"USD ":"$")+Number(state.max).toLocaleString("es-AR"):"",state.q?"“"+state.q+"”":""].filter(Boolean);
+  const active=[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max?"hasta "+(state.cur==="USD"?"USD ":"$")+fmtN(state.max):state.min?"más de "+(state.cur==="USD"?"USD ":"$")+fmtN(state.min):"",state.q?"“"+state.q+"”":""].filter(Boolean);
   // Sin filtros no hace falta la línea de total: cada grupo muestra su cantidad (ahorra espacio arriba).
   resultBar.innerHTML=(active.length||sorted)?'<span><strong>'+label+'</strong>'+(active.length?' · '+esc(active.join(" · ")):'')+'</span>'+(active.length?'<button type="button" data-show-all="bar">Limpiar filtros</button>':''):'';
   resultBar.querySelector("[data-show-all]")?.addEventListener("click",()=>resetCatalog());
@@ -152,10 +172,26 @@ function render(){
   const rented=listings.filter(l=>!matches(l,false)&&matches(l,true));
   rentedBox.hidden=!rented.length;
   if(rented.length){
-    rentedBox.querySelector("summary span").textContent="Recién alquiladas o reservadas ("+rented.length+")";
-    rentedBox.querySelector(".rented-grid").innerHTML=rented.map(r=>cardHtml(r,true)).join("");
+    const cnt={a:0,v:0,r:0}; rented.forEach(l=>cnt[stampOf(l).k]++);
+    const parts=[cnt.a&&cnt.a+(cnt.a>1?" alquiladas":" alquilada"),cnt.v&&cnt.v+(cnt.v>1?" vendidas":" vendida"),cnt.r&&cnt.r+(cnt.r>1?" reservadas":" reservada")].filter(Boolean);
+    rentedBox.querySelector("summary span").innerHTML='Ya no disponibles<em>'+parts.join(" · ")+'</em>';
+    const showAll=rentedBox.dataset.all==="1", LIM=6;
+    rentedBox.querySelector(".rented-grid").innerHTML=rented.slice(0,showAll?rented.length:LIM).map(r=>cardHtml(r,true)).join("");
+    rentedBox.querySelector(".rented-more")?.remove();
+    if(!showAll&&rented.length>LIM){
+      const b=document.createElement("button");b.type="button";b.className="rented-more";b.textContent="Ver las "+(rented.length-LIM)+" restantes";
+      b.addEventListener("click",()=>{rentedBox.dataset.all="1";render();});
+      rentedBox.appendChild(b);
+    }
   }
   bindSliders(document);
+  // Lista | Mapa: el botón aparece solo si hay propiedades con ubicación confirmada.
+  const anyGeo=listings.some(l=>l.available&&hasGeo(l));
+  viewToggle.hidden=!anyGeo; if(!anyGeo) state.view="list";
+  const mapOn=state.view==="map";
+  cards.hidden=mapOn; mapWrap.hidden=!mapOn; if(mapOn) rentedBox.hidden=true;
+  viewToggle.querySelectorAll("button").forEach(b=>{const on=(b.dataset.view==="map")===mapOn;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
+  if(mapOn) showMap(mapWrap,visible,state.op).catch(()=>{mapWrap.querySelector("#mapNote").textContent="No se pudo cargar el mapa. Probá de nuevo en un rato."});
   syncControls(); writeUrl();
 }
 
@@ -197,12 +233,13 @@ function renderAlert(active){
     const btn=f.querySelector(".al-send"); btn.disabled=true; btn.textContent="Enviando…";
     const barrios=state.zona?(ZONA_GRUPOS[state.zona]||[state.zona]):[];
     const ok=await sendContact({tipo:"busqueda",nombre,telefono,operation:state.op==="Todas"?"":state.op,tipo_web:state.type,barrios,
-      dorm:state.dorm||null,max:state.max?Number(state.max):null,moneda:state.cur,texto:state.q,resumen:active.join(" · ")});
+      dorm:state.dorm||null,max:state.max?Number(state.max):null,min:state.min?Number(state.min):null,moneda:state.cur,texto:state.q,resumen:active.join(" · ")});
     if(ok){alertBox.dataset.sent="1";renderAlert(active);} else {btn.disabled=false;btn.textContent="Avisame por WhatsApp";err.hidden=false;err.textContent="No se pudo enviar. Probá de nuevo.";}
   });
 }
 
 // ---------- Eventos del buscador ----------
+document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;state.view=b.dataset.view==="map"?"map":"list";render();if(state.view==="map")viewToggle.scrollIntoView({behavior:"smooth",block:"start"});});
 function toCatalog(){el("destacadas").scrollIntoView({behavior:"smooth"});}
 function setOp(op){state.op=(op&&op!=="Todas"&&state.op===op)?"Todas":(op||"Todas");render();}
 document.querySelectorAll("[data-op]").forEach(b=>b.addEventListener("click",()=>setOp(b.dataset.op)));
@@ -213,16 +250,16 @@ let qTimer=null;
 qInput.addEventListener("input",()=>{clearTimeout(qTimer);qTimer=setTimeout(()=>{state.q=qInput.value.trim();render();},180);});
 qInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();state.q=qInput.value.trim();render();toCatalog();qInput.blur();}});
 zonaSelect.addEventListener("change",()=>{state.zona=zonaSelect.value;render();});
-dormSelect.addEventListener("change",()=>{state.dorm=Number(dormSelect.value)||0;render();});
-maxInput.addEventListener("input",()=>{const digits=maxInput.value.replace(/\D/g,"");maxInput.value=digits?Number(digits).toLocaleString("es-AR"):"";clearTimeout(qTimer);qTimer=setTimeout(()=>{state.max=digits;render();},350);});
-curSelect.addEventListener("change",()=>{state.cur=curSelect.value;render();});
+dormChips.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const d=Number(c.dataset.dorm)||0;state.dorm=(state.dorm===d)?0:d;render();});
+priceChips.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const same=(c.dataset.max||"")===state.max&&(c.dataset.min||"")===state.min;state.max=same?"":(c.dataset.max||"");state.min=same?"":(c.dataset.min||"");render();});
+curToggle.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.cur=b.dataset.cur;state.curSet=true;state.max="";state.min="";render();});
 sortSelect.addEventListener("change",()=>{state.sort=sortSelect.value;render();});
 el("searchBtn").addEventListener("click",()=>{state.q=qInput.value.trim();render();toCatalog();});
 el("moreFiltersBtn").addEventListener("click",()=>{const box=el("moreFilters");const open=!box.classList.contains("open");box.classList.toggle("open",open);el("moreFiltersBtn").setAttribute("aria-expanded",open?"true":"false");el("moreFiltersBtn").classList.toggle("active",open);});
 // Redes al costado: aparecen (con vidrio) cuando la fila de redes de arriba ya no se ve.
 (()=>{const side=el("sideSocial"), top=document.querySelector(".top-social"); if(!side||!top||!("IntersectionObserver" in window)) return;
   new IntersectionObserver(([en])=>{const on=!en.isIntersecting&&en.boundingClientRect.top<0;side.classList.toggle("on",on);side.querySelectorAll("a").forEach(a=>a.tabIndex=on?0:-1);}).observe(top);})();
-function resetCatalog(){Object.assign(state,{op:"Todas",type:"",q:"",zona:"",dorm:0,max:"",cur:"ARS",sort:"destacadas"});render();}
+function resetCatalog(){Object.assign(state,{op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",curSet:false,sort:"destacadas",view:"list"});render();}
 document.querySelectorAll("[data-show-all]").forEach(b=>b.addEventListener("click",e=>{if(b.tagName==="A")e.preventDefault();resetCatalog();setMenu(false);if(b.dataset.showAll==="menu")toCatalog();}));
 
 async function loadCatalog(){

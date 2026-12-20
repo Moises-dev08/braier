@@ -116,18 +116,19 @@
 <div class="more-filters hx-filters" id="moreFilters">
 <div class="field"><label for="typeSelect">Tipo de propiedad</label><select id="typeSelect"><option value="">Todos los tipos</option><option>Casas</option><option>Departamentos</option><option>Locales</option><option>Terrenos</option><option>Galpones</option><option>Predios</option></select></div>
 <div class="field"><label for="zonaSelect">Barrio</label><select id="zonaSelect"><option value="">Todos los barrios</option></select></div>
-<div class="field"><label for="dormSelect">Dormitorios</label><select id="dormSelect"><option value="">Cualquiera</option><option value="1">1 o más</option><option value="2">2 o más</option><option value="3">3 o más</option></select></div>
-<div class="field field-price"><label for="maxPrice">Precio máximo</label><div class="price-input"><select id="currencySelect" aria-label="Moneda"><option value="ARS">$</option><option value="USD">USD</option></select><input id="maxPrice" inputmode="numeric" autocomplete="off" placeholder="Sin límite"/></div></div>
+<div class="field field-wide"><label id="dormLbl">Dormitorios</label><div class="chips" id="dormChips" role="group" aria-labelledby="dormLbl"><button type="button" class="chip" data-dorm="0">Cualquiera</button><button type="button" class="chip" data-dorm="1">1+</button><button type="button" class="chip" data-dorm="2">2+</button><button type="button" class="chip" data-dorm="3">3+</button><button type="button" class="chip" data-dorm="4">4+</button></div></div>
+<div class="field field-wide field-price"><label id="priceLbl">Precio</label><div class="cur-toggle" id="curToggle" role="group" aria-label="Moneda"><button type="button" data-cur="ARS">Pesos $</button><button type="button" data-cur="USD">Dólares USD</button></div><div class="chips" id="priceChips" role="group" aria-labelledby="priceLbl"></div></div>
 <div class="field"><label for="sortSelect">Ordenar</label><select id="sortSelect"><option value="destacadas">Destacadas</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option><option value="nuevas">Más nuevas</option></select></div>
 </div>
 </div>
 </section>
 <section class="section" id="destacadas">
-<div class="result-bar" id="resultBar" aria-live="polite"></div>
+<div class="view-bar"><div class="result-bar" id="resultBar" aria-live="polite"></div><div class="view-toggle" id="viewToggle" hidden role="group" aria-label="Cómo ver las propiedades"><button type="button" data-view="list" class="on">Lista</button><button type="button" data-view="map">Mapa</button></div></div>
+<div class="map-wrap" id="mapWrap" hidden><div id="mapEl" aria-label="Mapa de propiedades"></div><p class="map-note" id="mapNote"></p></div>
 <div class="operation-panels is-loading" id="cards"><div class="catalog-loading">Cargando propiedades…</div></div>
 <div class="empty-state" id="emptyState" hidden>No encontramos propiedades con esos filtros. <button type="button" data-show-all="empty">Ver todas</button> o <a href="https://wa.me/543517191888?text=Hola%20Braier%20Propiedades%2C%20estoy%20buscando%20una%20propiedad." target="_blank" rel="noopener">contanos qué buscás por WhatsApp</a>.</div>
 <div class="alert-box" id="searchAlert" hidden></div>
-<details class="rented-box" id="rentedBox" hidden><summary><span>Recién alquiladas o reservadas</span><small>Ver</small></summary><p class="rented-lede">Ya no están disponibles. Si buscás algo parecido, escribinos y te avisamos cuando aparezca.</p><div class="operation-grid property-type-grid rented-grid"></div></details>
+<details class="rented-box" id="rentedBox" hidden><summary><span>Ya no disponibles</span><small>Ver</small></summary><p class="rented-lede">Estas ya se alquilaron, se vendieron o están reservadas. Son una muestra de lo que movemos. Si buscás algo parecido, escribinos y te avisamos apenas entre algo así.</p><div class="operation-grid property-type-grid rented-grid"></div></details>
 <noscript><div class="empty-state">Para ver las propiedades activá JavaScript o escribinos por WhatsApp al +54 351 719 1888.</div></noscript>
 <div class="owner-lead" id="captar-propiedad" aria-labelledby="ownerLeadTitle">
   <div class="owner-lead-copy">

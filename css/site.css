@@ -1535,3 +1535,78 @@ html.lg-distort :is(.header,.side-social,.hx-ops,.hx-search,.hx-cat,.hx-filt,.pc
 .wa-glass-in{position:absolute;inset:0;display:block}
 .wa-glass-svg{width:68px!important;height:68px!important;filter:none!important}
 @media(max-width:620px){.whatsapp{width:68px!important;height:68px!important}.wa-glass-svg{width:68px!important;height:68px!important}}
+
+/* ---- Filtros rápidos: dormitorios y precio para tocar (sin escribir) ---- */
+.more-filters .field-wide{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.30);background:rgba(255,255,255,.10);color:#eef6f7;font:inherit;font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,transform .1s}
+.chip:active{transform:scale(.97)}
+.chip.on{background:#f4f9f9;color:#143a47;border-color:#f4f9f9;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.cur-toggle{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);margin:0 0 10px}
+.cur-toggle button{min-height:38px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:#dbe8ea;font:inherit;font-size:14px;font-weight:720;cursor:pointer}
+.cur-toggle button.on{background:#f4f9f9;color:#143a47}
+@media (max-width:640px){
+  #dormChips{display:grid;grid-template-columns:1.9fr 1fr 1fr 1fr 1fr;gap:6px}
+  #dormChips .chip{padding:0 4px;font-size:14px}
+  #priceChips{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  #priceChips .chip{padding:0 6px;font-size:13.5px;line-height:1.15;text-align:center;min-height:52px}
+}
+
+/* ---- Alquilada / Vendida / Reservada: sello bien visible ---- */
+.rented-box summary span{display:flex;flex-direction:column;gap:2px}
+.rented-box summary span em{font-style:normal;font-weight:600;font-size:13px;color:#b9c9ce}
+.pc-rented .pc-media{filter:none!important;position:relative}
+.pc-rented .pc-slider img,.pc-rented .pc-media>img{filter:grayscale(.75) brightness(.8)}
+.pc-rented .pc-tags{display:none}
+.pc-stamp{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);padding:9px 22px;border-radius:12px;border:3px solid #fff;color:#fff;font-weight:900;font-size:clamp(20px,5.4vw,26px);letter-spacing:.14em;text-shadow:0 2px 6px rgba(0,0,0,.35);box-shadow:0 6px 22px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.25);pointer-events:none;white-space:nowrap}
+.pc-stamp.st-a{background:rgba(196,52,52,.86)}
+.pc-stamp.st-v{background:rgba(24,96,150,.88)}
+.pc-stamp.st-r{background:rgba(196,128,20,.9)}
+.pc-rented{opacity:1}
+.rented-more{display:block;margin:6px auto 16px;min-height:46px;padding:0 24px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:740;cursor:pointer}
+
+/* ---- Propiedades parecidas: se deslizan en el celular, con etiqueta de por qué ---- */
+.similar-lede{margin:-6px 0 12px;color:#5b6a72;font-size:14.5px}
+.similar-why{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:5px 10px;border-radius:999px;background:rgba(14,30,38,.62);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:11.5px;font-weight:760;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.similar-card{border-radius:20px!important;background:rgba(255,255,255,.78)!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 26px rgba(16,47,61,.12),inset 0 1px 0 #fff!important}
+.similar-card .similar-media{border-radius:0}
+.similar-body strong{font-size:19px!important}
+@media(max-width:899px){
+  .similar-grid{display:flex!important;gap:12px!important;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 14px;margin:0;scrollbar-width:none}
+  .similar-grid::-webkit-scrollbar{display:none}
+  .similar-card{flex:0 0 76%;scroll-snap-align:start}
+}
+@media(min-width:900px){.similar-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.similar-card:nth-child(n+4){display:none}}
+/* Cartel de propiedad que ya no está */
+.detail-gone{display:flex;gap:14px;align-items:center;padding:16px!important;background:linear-gradient(145deg,#1f2b31,#33444c)!important;border-radius:20px!important}
+.detail-gone strong{display:block;font-size:18px;margin-bottom:3px}
+.detail-gone p{margin:0 0 10px;color:#cfdbdf;font-size:14.5px;font-weight:500}
+.gone-stamp{flex:0 0 auto;transform:rotate(-8deg);padding:8px 12px;border:3px solid #fff;border-radius:10px;font-weight:900;letter-spacing:.1em;font-size:15px;color:#fff}
+.gone-alquilada{background:#c43434}.gone-vendida{background:#186096}.gone-reservada{background:#c48014}
+.gone-wa{display:inline-block;padding:10px 18px;border-radius:999px;background:#25d366;color:#08331a!important;font-weight:800;text-decoration:none}
+@media(max-width:520px){.detail-gone{flex-direction:column;align-items:flex-start}}
+
+/* ---- Lista | Mapa ---- */
+.view-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.view-bar .result-bar{flex:1 1 auto}
+.view-toggle{display:inline-flex;padding:3px;border-radius:999px;background:rgba(20,40,50,.14);border:1px solid rgba(20,40,50,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.view-toggle button{min-height:42px;padding:0 20px;border:0;border-radius:999px;background:transparent;color:#1d4252;font:inherit;font-weight:760;font-size:15px;cursor:pointer}
+.view-toggle button.on{background:#133a49;color:#fff;box-shadow:0 4px 12px rgba(10,30,40,.3)}
+.map-wrap{margin:8px 0 22px}
+#mapEl{height:min(68vh,620px);min-height:380px;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.7);box-shadow:0 14px 34px rgba(16,47,61,.22);background:#dfe8ea}
+.map-note{margin:10px 4px 0;color:#52646c;font-size:14px}
+.map-note button{background:none;border:0;padding:0;color:#0f5f7c;font:inherit;font-weight:760;text-decoration:underline;cursor:pointer}
+.mp-pin-wrap{background:none!important;border:0!important}
+.mp-pin{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;padding:7px 12px;border-radius:999px;background:#133a49;color:#fff;font-weight:800;font-size:13.5px;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.mp-pin::after{content:"";position:absolute;left:50%;bottom:-8px;width:10px;height:10px;background:#133a49;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:translateX(-50%) rotate(45deg)}
+.mp-pin.multi{background:#0e6b88}.mp-pin.multi::after{background:#0e6b88}
+.mp-pin.approx{border-style:dashed;background:#4b5f68}.mp-pin.approx::after{background:#4b5f68}
+.leaflet-popup-content-wrapper{border-radius:18px;padding:0;overflow:hidden}
+.leaflet-popup-content{margin:0!important}
+.mp-pop{max-height:300px;overflow:auto}
+.mp-approx{margin:0;padding:8px 12px;background:#eef3f4;color:#5a6b73;font-size:12px;font-weight:700}
+.mp-card{display:flex;gap:10px;align-items:center;padding:10px 12px;text-decoration:none;color:#29343B;border-bottom:1px solid #e6edef}
+.mp-card img,.mp-noimg{flex:0 0 84px;width:84px;height:66px;object-fit:cover;border-radius:12px;background:#dfe6e9}
+.mp-b{display:grid;gap:1px;min-width:0}.mp-b strong{color:#102F3D;font-size:16px}.mp-b span{font-size:13px;line-height:1.25}.mp-b small{color:#6b7880;font-size:12px}
+.mp-b span{color:#4a5960}.mp-card:hover .mp-b strong{text-decoration:underline}
+.view-bar{scroll-margin-top:110px}
