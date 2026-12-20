@@ -1529,3 +1529,9 @@ html.lg-distort :is(.header,.side-social,.hx-ops,.hx-search,.hx-cat,.hx-filt,.pc
 .wa-glass-in{width:auto!important;height:auto!important;background:none!important;box-shadow:none!important;border-radius:0!important}
 .wa-glass-svg{width:44px!important;height:44px!important;filter:drop-shadow(0 2px 4px rgba(0,0,0,.22))!important}
 @media(max-width:620px){.wa-glass-svg{width:42px!important;height:42px!important}}
+/* WhatsApp flotante: el vidrio sigue el contorno del logo (globo con colita) y lo rodea apenas */
+.whatsapp{width:68px!important;height:68px!important;border-radius:0!important;box-shadow:none!important;background:rgba(255,255,255,.40)!important;
+  -webkit-clip-path:path('M35 1a31 31 0 1 1 0 62a31 31 0 0 1-12.4-2.6L2.4 67.2 8.2 46.2A31 31 0 0 1 35 1Z');clip-path:path('M35 1a31 31 0 1 1 0 62a31 31 0 0 1-12.4-2.6L2.4 67.2 8.2 46.2A31 31 0 0 1 35 1Z')}
+.wa-glass-in{position:absolute;inset:0;display:block}
+.wa-glass-svg{width:68px!important;height:68px!important;filter:none!important}
+@media(max-width:620px){.whatsapp{width:68px!important;height:68px!important}.wa-glass-svg{width:68px!important;height:68px!important}}
