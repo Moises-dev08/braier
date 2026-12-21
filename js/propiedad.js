@@ -1,4 +1,4 @@
-import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, whereOf, shortTitle, cardTitle, placeOf, thumb} from "./catalog-core.js";
+import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, whereOf, shortTitle, cardTitle, placeOf, thumb, mapQueryOf} from "./catalog-core.js";
 
 const root=document.getElementById("detail");
 function idFromUrl(){
@@ -96,7 +96,8 @@ function render(l, all){
       +(images.length>1?'<button class="dm-nav dm-prev" type="button" aria-label="Foto anterior">‹</button><button class="dm-nav dm-next" type="button" aria-label="Foto siguiente">›</button><div class="detail-thumbs">'+images.map((img,i)=>'<button type="button" class="detail-thumb'+(i?'':' active')+'" data-i="'+i+'" aria-label="Foto '+(i+1)+'"><img alt="" src="'+esc(thumb(img.url,240))+'" loading="lazy"></button>').join("")+'</div>':'')+'</div>'
     :'<div class="detail-gallery detail-gallery-empty">'+placeholderHtml(l.type,"Fotos próximamente · pedilas por WhatsApp")+'</div>';
   const waText="Hola Braier Propiedades, quisiera consultar por: "+l.title+" ("+location.origin+propertyUrl(l)+")";
-  const mapQuery=l.location.replace(/\s·\s/g,", ")+(/c[oó]rdoba/i.test(l.location)?"":", Córdoba");
+  const hasPt=Number.isFinite(l.facts.lat)&&Number.isFinite(l.facts.lng);
+  const mapQuery=hasPt?l.facts.lat+","+l.facts.lng:mapQueryOf(l.location), mapZoom=hasPt&&l.facts.geo!=="barrio"?16:15;
   const stOffer=l.offers.find(o=>!o.available)||l.offers[0]||{}, stTxt=/vendid/i.test(stOffer.status||"")?"vendida":/alquilad/i.test(stOffer.status||"")?"alquilada":"reservada";
   const notAvailable=!l.available?'<div class="detail-alert detail-gone"><span class="gone-stamp gone-'+stTxt+'">'+stTxt.toUpperCase()+'</span><div><strong>Esta propiedad ya está '+stTxt+'.</strong><p>Pero seguro tenemos algo parecido. Mirá las de abajo o contanos qué buscás y te avisamos apenas entre algo así.</p><a class="gone-wa" href="'+waLink("Hola Braier Propiedades, busco algo parecido a: "+l.title)+'" target="_blank" rel="noopener">Pedinos algo parecido</a></div></div>':'';
   const sims=similar(all,l);
@@ -116,7 +117,7 @@ function render(l, all){
           +'<button class="dx-more" type="button" id="dxMore" hidden>Ver más</button>'
           +(desc2.secsHtml?'<div class="dx-secs">'+desc2.secsHtml+'</div>':'')
         +'</section>'
-        +'<section class="detail-card detail-map"><h2>Ubicación</h2><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z=14&output=embed"></iframe>'
+        +'<section class="detail-card detail-map"><h2>Ubicación</h2><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z='+mapZoom+'&hl=es&output=embed"></iframe>'
           +(where?'<div class="map-chip">'+pin+'<span><strong>'+esc(where)+'</strong>'+(place?' · '+esc(place):'')+'</span></div>':'')
           +'<a class="map-open" href="'+mapsLink+'" target="_blank" rel="noopener">Abrir en Maps ↗</a></div>'
           +'<small>Ubicación aproximada. Te pasamos la dirección exacta por WhatsApp.</small></section>'

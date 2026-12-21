@@ -294,3 +294,22 @@ export function placeholderHtml(type, label="Fotos próximamente"){
   const icon=TYPE_ICON[type]||"cat-departamentos";
   return '<div class="photo-placeholder"><img alt="" src="/media/ui/'+icon+'.png"/><span>'+esc(label)+'</span></div>';
 }
+
+// Texto limpio para el mapa de la ficha: sin piso, depto, "al 4800", emojis ni "Córdoba Capital",
+// y siempre con "Córdoba, Argentina" para que el mapa nunca muestre el mundo entero.
+export function mapQueryOf(location){
+  const parts=String(location||"").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,"").split(/\s*[·|]\s*/);
+  const keep=[];
+  for(let seg of parts){
+    seg=seg.split(/\s+[–—-]\s+/)[0].split(/\s*\/\s*/)[0].replace(/,\s*entre\b.*$/i,"").replace(/\s+al\s+(\d+)/i," $1").replace(/\.$/,"").replace(/,\s*c[oó]rdoba( capital)?$/i,"").trim();
+    if(!seg) continue;
+    if(/^\d+\s*[A-Za-z]?$/.test(seg)||/^(PH|Mini-?loft|Piso|Lote|Manzana|Depto|Dpto|Local)\b/i.test(seg)||/piso|contrafrente|unificad|\bfrente\b/i.test(seg)) continue;
+    if(/^c[oó]rdoba( capital)?$/i.test(seg)||/^argentina$/i.test(seg)) continue;
+    if(!keep.some(k=>k.toLowerCase()===seg.toLowerCase())) keep.push(seg);
+  }
+  // Con calle y número: "calle número, barrio". Sin número (complejos, housings, countries): solo el barrio o localidad,
+  // que Google siempre encuentra; así el mapa muestra la zona y nunca el mundo entero.
+  const withNum=keep.length&&/\d/.test(keep[0])&&/^(av\.?|avenida|bv\.?|boulevard|calle|pasaje|[A-ZÁÉÍÓÚÑ])/i.test(keep[0])&&!/^(complejo|housing|country|barrio)/i.test(keep[0]);
+  const base=withNum?keep.slice(0,2):(keep.length>1?[keep[keep.length-1]]:keep.slice(0,1));
+  return base.concat(["Córdoba","Argentina"]).join(", ");
+}
