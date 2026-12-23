@@ -17,24 +17,28 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){setMenu(false);clos
 // ---------- Estado del buscador (se refleja en el link para poder compartirlo) ----------
 const OP_SLUG={venta:"Venta",alquiler:"Alquiler",temporario:"Temporal"};
 const SLUG_OP={Venta:"venta",Alquiler:"alquiler",Temporal:"temporario"};
-const state={op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",curSet:false,sort:"destacadas",view:"list"};
+const state={op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",curSet:false,sort:"destacadas",view:"list",auto:false};
 (function readUrl(){
   const p=new URLSearchParams(location.search);
   state.op=OP_SLUG[norm(p.get("op"))]||"Todas";
   const t=TYPE_ORDER.find(x=>norm(x)===norm(p.get("tipo")));state.type=t||"";
   state.q=p.get("q")||""; state.zona=p.get("zona")||""; state.dorm=Number(p.get("dorm"))||0;
   state.max=p.get("max")||""; state.min=p.get("min")||""; state.curSet=!!p.get("moneda"); state.cur=p.get("moneda")==="USD"?"USD":"ARS"; state.sort=p.get("orden")||"destacadas"; state.view=p.get("vista")==="mapa"?"map":"list";
+  // Al entrar (sin nada elegido en el link) se muestran las Casas, que son las más llamativas.
+  state.auto=!["op","tipo","q","zona","dorm","max","min","moneda","orden","vista"].some(k=>p.has(k));
+  if(state.auto) state.type="Casas";
 })();
 function writeUrl(){
   const p=new URLSearchParams();
   if(state.op!=="Todas")p.set("op",SLUG_OP[state.op]);
-  if(state.type)p.set("tipo",norm(state.type));
+  if(state.type&&!state.auto)p.set("tipo",norm(state.type));
   if(state.q)p.set("q",state.q);
   if(state.zona)p.set("zona",state.zona);
   if(state.dorm)p.set("dorm",state.dorm);
   if(state.max||state.min){if(state.max)p.set("max",state.max);if(state.min)p.set("min",state.min);p.set("moneda",state.cur);}
   if(state.sort!=="destacadas")p.set("orden",state.sort);
   if(state.view==="map")p.set("vista","mapa");
+  if(!state.auto&&!state.type&&!p.toString())p.set("tipo","todas");
   const qs=p.toString();
   history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+location.hash);
 }
@@ -152,6 +156,8 @@ function groupHtml(type, rows){
 }
 function render(){
   if(!loaded) return;
+  // Las Casas "de entrada" se sueltan apenas la persona busca o elige otra cosa: ahí se muestran todos los tipos.
+  if(state.auto&&(state.op!=="Todas"||state.q||state.zona||state.dorm||state.max||state.min||state.sort!=="destacadas"||state.view==="map")){state.auto=false;state.type="";}
   // Moneda sugerida: en venta, dólares; en alquiler, pesos (hasta que la persona elija otra).
   if(!state.curSet&&!state.max&&!state.min) state.cur=(state.op==="Venta")?"USD":"ARS";
   let visible=sortList(listings.filter(l=>matches(l,false)));
@@ -163,7 +169,7 @@ function render(){
   const label=visible.length===1?"1 propiedad":visible.length+" propiedades";
   cards.innerHTML=visible.length?'<div class="pc-list">'+body+'</div>':"";
   emptyState.hidden=visible.length!==0;
-  const active=[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max?"hasta "+(state.cur==="USD"?"USD ":"$")+fmtN(state.max):state.min?"más de "+(state.cur==="USD"?"USD ":"$")+fmtN(state.min):"",state.q?"“"+state.q+"”":""].filter(Boolean);
+  const active=state.auto?[]:[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max?"hasta "+(state.cur==="USD"?"USD ":"$")+fmtN(state.max):state.min?"más de "+(state.cur==="USD"?"USD ":"$")+fmtN(state.min):"",state.q?"“"+state.q+"”":""].filter(Boolean);
   // Sin filtros no hace falta la línea de total: cada grupo muestra su cantidad (ahorra espacio arriba).
   resultBar.innerHTML=(active.length||sorted)?'<span><strong>'+label+'</strong>'+(active.length?' · '+esc(active.join(" · ")):'')+'</span>'+(active.length?'<button type="button" data-show-all="bar">Limpiar filtros</button>':''):'';
   resultBar.querySelector("[data-show-all]")?.addEventListener("click",()=>resetCatalog());
@@ -232,7 +238,7 @@ function renderAlert(active){
     try{localStorage.setItem("braier-contacto",JSON.stringify({nombre,telefono}));}catch{}
     const btn=f.querySelector(".al-send"); btn.disabled=true; btn.textContent="Enviando…";
     const barrios=state.zona?(ZONA_GRUPOS[state.zona]||[state.zona]):[];
-    const ok=await sendContact({tipo:"busqueda",nombre,telefono,operation:state.op==="Todas"?"":state.op,tipo_web:state.type,barrios,
+    const ok=await sendContact({tipo:"busqueda",nombre,telefono,operation:state.op==="Todas"?"":state.op,tipo_web:state.auto?"":state.type,barrios,
       dorm:state.dorm||null,max:state.max?Number(state.max):null,min:state.min?Number(state.min):null,moneda:state.cur,texto:state.q,resumen:active.join(" · ")});
     if(ok){alertBox.dataset.sent="1";renderAlert(active);} else {btn.disabled=false;btn.textContent="Avisame por WhatsApp";err.hidden=false;err.textContent="No se pudo enviar. Probá de nuevo.";}
   });
@@ -244,8 +250,8 @@ function toCatalog(){el("destacadas").scrollIntoView({behavior:"smooth"});}
 function setOp(op){state.op=(op&&op!=="Todas"&&state.op===op)?"Todas":(op||"Todas");render();}
 document.querySelectorAll("[data-op]").forEach(b=>b.addEventListener("click",()=>setOp(b.dataset.op)));
 document.querySelectorAll("[data-set-op]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();state.op=b.dataset.setOp;render();setMenu(false);toCatalog();}));
-document.querySelectorAll(".hx-cat").forEach(c=>c.addEventListener("click",()=>{state.type=c.dataset.type;render();}));
-typeSelect.addEventListener("change",()=>{state.type=typeSelect.value;render();});
+document.querySelectorAll(".hx-cat").forEach(c=>c.addEventListener("click",()=>{state.auto=false;state.type=c.dataset.type;render();}));
+typeSelect.addEventListener("change",()=>{state.auto=false;state.type=typeSelect.value;render();});
 let qTimer=null;
 qInput.addEventListener("input",()=>{clearTimeout(qTimer);qTimer=setTimeout(()=>{state.q=qInput.value.trim();render();},180);});
 qInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();state.q=qInput.value.trim();render();toCatalog();qInput.blur();}});
@@ -259,7 +265,7 @@ el("moreFiltersBtn").addEventListener("click",()=>{const box=el("moreFilters");c
 // Redes al costado: aparecen (con vidrio) cuando la fila de redes de arriba ya no se ve.
 (()=>{const side=el("sideSocial"), top=document.querySelector(".top-social"); if(!side||!top||!("IntersectionObserver" in window)) return;
   new IntersectionObserver(([en])=>{const on=!en.isIntersecting&&en.boundingClientRect.top<0;side.classList.toggle("on",on);side.querySelectorAll("a").forEach(a=>a.tabIndex=on?0:-1);}).observe(top);})();
-function resetCatalog(){Object.assign(state,{op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",curSet:false,sort:"destacadas",view:"list"});render();}
+function resetCatalog(){Object.assign(state,{auto:false,op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",curSet:false,sort:"destacadas",view:"list"});render();}
 document.querySelectorAll("[data-show-all]").forEach(b=>b.addEventListener("click",e=>{if(b.tagName==="A")e.preventDefault();resetCatalog();setMenu(false);if(b.dataset.showAll==="menu")toCatalog();}));
 
 async function loadCatalog(){
