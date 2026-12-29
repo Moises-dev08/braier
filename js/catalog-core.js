@@ -225,10 +225,10 @@ export function listingBadges(l){
   if(live.some(o=>o.inmediato)) out.push({k:"now",t:"Ingreso inmediato"});
   return out;
 }
-// "Departamento de 1 dormitorio con balcón" → "Depto 1 dorm. con balcón" (solo para la tarjeta).
+// Título sin el lugar: "Departamento de 1 dormitorio con balcón". Va completo, sin abreviar, para que se entienda de una.
 export function shortTitle(l){
   let t=String(l.title||"").split(" · ")[0];
-  t=t.replace(/^Departamentos?\b/i,m=>/s$/i.test(m)?"Deptos":"Depto").replace(/\bde tipolog[ií]a\s*/i,"").replace(/\b(?:de )?(\d+) dormitorios?\b/i,"$1 dorm.");
+  t=t.replace(/\bde tipolog[ií]a\s*/i,"");
   return t.charAt(0).toUpperCase()+t.slice(1);
 }
 // Barrio claro, tal como está en el CRM. Si no es claro, no se inventa: queda vacío y se usa la calle o el lugar.
@@ -238,7 +238,7 @@ export function shortTitle(l){
 const keyOf=s=>norm(s).replace(/[^a-z0-9]+/g," ").trim();
 export function barrioOf(l){
   const z=String(l.facts.zona||"").trim();
-  if(!z||/^otra$/i.test(z)) return "";
+  if(!z||/^(otra$|av\.|avenida\b)/i.test(z)) return ""; // una avenida no es un barrio
   const parts=z.split("/").map(x=>x.trim()).filter(Boolean);
   if(parts.length>1){
     if(!/^zona\b/i.test(parts[0])) return "";
@@ -260,7 +260,7 @@ export function whereOf(l){
 export function cardTitle(l){
   const t=shortTitle(l).replace(/,\s*[\d.,]+\s*m²\s*$/,""), w=whereOf(l);
   if(!w||keyOf(t).includes(keyOf(w))) return t;
-  return t+" en "+w;
+  return t+(/\sen\s/i.test(t)?", ":" en ")+w;
 }
 // Segunda línea (pin): calle o complejo que no esté ya en el título ("Alvear 53", "Complejo Tamar").
 export function placeOf(l){

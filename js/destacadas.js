@@ -18,7 +18,7 @@ function ficha(l,i){
     +'<span class="ds-texto">'
     +'<span class="ds-op">'+of.map(o=>esc(OP_LABEL[o.op])).join(" y ")+'</span>'
     +'<span class="ds-datos"><strong>'+esc(cardTitle(l))+'</strong>'+(donde?'<span class="ds-donde">'+pin+esc(donde)+'</span>':'')
-    +'<span class="ds-precio">'+of.map(o=>'<b>'+esc(o.label)+'</b>').join("")+'</span></span></span></a>';
+    +'<span class="ds-precio">'+of.map(o=>'<b>'+esc(o.label)+'</b>').join("")+'<span class="ds-abrir">Abrir<i aria-hidden="true">›</i></span></span></span></span></a>';
 }
 export function pintarDestacadas(sec, lista){
   const L=elegirDestacadas(lista); sec.dataset.vacio=L.length?"":"1"; if(!L.length) return;

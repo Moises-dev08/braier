@@ -158,7 +158,7 @@ function cardHtml(l, rented=false){
   const note=l.note&&!rented?'<div class="pc-note">'+esc(l.note)+'</div>':'';
   return '<article class="pc'+(rented?' pc-rented':'')+(imgs.length?'':' pc-nophoto')+'" data-href="'+url+'" data-property-id="'+esc(l.id)+'">'
     +'<div class="pc-media">'+media+(rented?(()=>{const s=stampOf(l);return '<span class="pc-stamp st-'+s.k+'">'+s.t+'</span>';})():'')+'<div class="pc-tags">'+ops+flags+'</div></div>'
-    +'<div class="pc-body">'+priceBlock(l)
+    +'<div class="pc-body"><div class="pc-fila">'+(rented?'<span></span>':priceBlock(l))+'<a class="pc-abrir" href="'+url+'" aria-label="Abrir '+esc(cardTitle(l))+'">Abrir<i aria-hidden="true">›</i></a></div>'
       +'<h3 class="pc-title"><a href="'+url+'">'+esc(cardTitle(l))+'</a></h3>'
       +(placeOf(l)?'<div class="pc-place"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>'+esc(placeOf(l))+'</span></div>':'')
       +(facts.length?'<div class="pc-facts">'+facts.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':'')
@@ -201,17 +201,8 @@ function render(){
   const rented=listings.filter(l=>!matches(l,false)&&matches(l,true));
   rentedBox.hidden=!rented.length;
   if(rented.length){
-    const cnt={a:0,v:0,r:0}; rented.forEach(l=>cnt[stampOf(l).k]++);
-    const parts=[cnt.a&&"Alquiladas",cnt.v&&"Vendidas",cnt.r&&"Reservadas"].filter(Boolean);
-    rentedBox.querySelector("summary span").innerHTML='Ya no disponibles<em>'+parts.join(" · ")+'</em>';
-    const showAll=rentedBox.dataset.all==="1", LIM=6;
-    rentedBox.querySelector(".rented-grid").innerHTML=rented.slice(0,showAll?rented.length:LIM).map(r=>cardHtml(r,true)).join("");
-    rentedBox.querySelector(".rented-more")?.remove();
-    if(!showAll&&rented.length>LIM){
-      const b=document.createElement("button");b.type="button";b.className="rented-more";b.textContent="Ver más";
-      b.addEventListener("click",()=>{rentedBox.dataset.all="1";render();});
-      rentedBox.appendChild(b);
-    }
+    // Pocas y sin precio: que no se pueda seguir el movimiento de la inmobiliaria desde afuera.
+    rentedBox.querySelector(".rented-grid").innerHTML=photosFirst(rented).slice(0,3).map(r=>cardHtml(r,true)).join("");
   }
   bindSliders(document);
   // Lista | Mapa: el botón aparece solo si hay propiedades con ubicación confirmada.
@@ -243,26 +234,31 @@ function renderAlert(active){
   if(!alertBox) return;
   const sent=alertBox.dataset.sent==="1";
   alertBox.hidden=false;
-  const what=active.length?active.map(x=>'<span>'+esc(x)+'</span>').join(""):'<span>Lo que estés buscando</span>';
+  const what=active.length?'<div class="al-what"><small>Ya anotamos:</small>'+active.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':'';
   if(sent){alertBox.innerHTML='<div class="al-ok"><strong>¡Listo!</strong> Te escribimos por WhatsApp apenas entre algo así.</div>';return;}
   if(alertBox.dataset.open!=="1"){
-    alertBox.innerHTML='<div class="al-head"><div><strong>¿No encontrás lo que buscás?</strong><p>Te avisamos por WhatsApp cuando entre algo así.</p></div><button class="al-open" type="button">Avisame</button></div>';
-    alertBox.querySelector(".al-open").addEventListener("click",()=>{alertBox.dataset.open="1";renderAlert(active);alertBox.querySelector("input")?.focus();});
+    alertBox.innerHTML='<div class="al-head"><div><strong>¿No encontrás lo que buscás?</strong><p>Contanos qué necesitás y te escribimos cuando entre.</p></div><button class="al-open" type="button">Contar qué busco</button></div>';
+    alertBox.querySelector(".al-open").addEventListener("click",()=>{alertBox.dataset.open="1";renderAlert(active);alertBox.querySelector("textarea")?.focus();});
     return;
   }
   let saved={};try{saved=JSON.parse(localStorage.getItem("braier-contacto")||"{}");}catch{}
-  alertBox.innerHTML='<form class="al-form"><strong>Te avisamos cuando entre algo así</strong><div class="al-what">'+what+'</div>'
+  alertBox.innerHTML='<form class="al-form"><strong>Contanos qué buscás y te avisamos</strong>'+what
+    +'<label class="al-busco"><span>¿Qué tipo de propiedad buscás?</span><textarea name="busco" rows="3" maxlength="400" placeholder="Por ejemplo: casa de 3 dormitorios con patio, en zona tranquila">'+esc(alertBox.dataset.busco||"")+'</textarea></label>'
     +'<div class="al-fields"><input name="nombre" placeholder="Tu nombre" autocomplete="name" required value="'+esc(saved.nombre||"")+'"><input name="telefono" type="tel" inputmode="tel" placeholder="Tu WhatsApp" autocomplete="tel" required value="'+esc(saved.telefono||"")+'"></div>'
     +'<p class="al-err" hidden></p><button class="al-send" type="submit">Avisame por WhatsApp</button></form>';
+  // Lo escrito no se pierde si el cliente cambia un filtro.
+  alertBox.querySelector("textarea").addEventListener("input",e=>{alertBox.dataset.busco=e.target.value;});
   alertBox.querySelector("form").addEventListener("submit",async e=>{
     e.preventDefault();
-    const f=e.currentTarget, nombre=f.nombre.value.trim(), telefono=f.telefono.value.trim(), err=f.querySelector(".al-err");
+    const f=e.currentTarget, nombre=f.nombre.value.trim(), telefono=f.telefono.value.trim(), busco=f.busco.value.trim().replace(/\s+/g," "), err=f.querySelector(".al-err");
+    if(!active.length&&busco.length<4){err.hidden=false;err.textContent="Contanos en pocas palabras qué buscás.";f.busco.focus();return;}
     if(nombre.length<2||telefono.replace(/\D/g,"").length<6){err.hidden=false;err.textContent="Completá tu nombre y tu WhatsApp.";return;}
     try{localStorage.setItem("braier-contacto",JSON.stringify({nombre,telefono}));}catch{}
     const btn=f.querySelector(".al-send"); btn.disabled=true; btn.textContent="Enviando…";
     const barrios=state.zona?(ZONA_GRUPOS[state.zona]||[state.zona]):[];
     const ok=await sendContact({tipo:"busqueda",nombre,telefono,operation:state.op==="Todas"?"":state.op,tipo_web:state.type,barrios,
-      dorm:state.dorm||null,max:state.max?Number(state.max):null,min:state.min?Number(state.min):null,moneda:state.cur,texto:state.q,resumen:active.join(" · ")});
+      dorm:state.dorm||null,max:state.max?Number(state.max):null,min:state.min?Number(state.min):null,moneda:state.cur,texto:state.q,
+      resumen:[busco.length>120?busco.slice(0,117)+"…":busco,...active].filter(Boolean).join(" · "),mensaje:busco.length>120?busco:""});
     if(ok){alertBox.dataset.sent="1";renderAlert(active);} else {btn.disabled=false;btn.textContent="Avisame por WhatsApp";err.hidden=false;err.textContent="No se pudo enviar. Probá de nuevo.";}
   });
 }
@@ -304,10 +300,6 @@ async function loadCatalog(){
     loaded=true; cards.classList.remove("is-loading"); render();
     const libres=mergeOps(listings.filter(l=>l.available));
     pintarDestacadas(el("vitrina"),libres);
-    // Fondo del buscador: mosaico con fotos de propiedades disponibles (se actualiza solo).
-    const bg=document.querySelector(".hx-bg");
-    if(bg){const pics=listings.filter(l=>l.available&&l.images.length).slice(0,8).map(l=>thumb(l.images[0].url,360));
-      bg.innerHTML=pics.map(u=>'<img alt="" src="'+esc(u)+'" loading="lazy" decoding="async">').join("");bg.classList.add("on");}
     // Cotización del día para ordenar por precio mezclando pesos y dólares.
     loadUsdRate().then(ok=>{if(ok&&!isHome())render();});
     if(location.search&&location.hash!=="#destacadas"&&(state.q||state.type||state.op!=="Todas"))toCatalog();

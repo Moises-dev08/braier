@@ -1,89 +1,53 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Administrar propiedades · Braier</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Fotos · Braier Propiedades</title>
 <meta name="robots" content="noindex, nofollow"/>
-<link href="/admin/admin.css" rel="stylesheet"/>
+<meta name="theme-color" content="#1d2327"/>
+<link rel="icon" href="/media/ui/logo.png" type="image/png"/>
+<link rel="apple-touch-icon" href="/media/share/apple-touch.png"/>
+<link href="/admin/fotos.css" rel="stylesheet"/>
 </head>
 <body>
-<main class="screen" id="loginView">
-  <form class="login" id="loginForm">
-    <img alt="" class="login-logo" src="/media/ui/logo.png"/>
-    <h1>Braier Propiedades</h1>
-    <p>Ingresá para cargar, editar u ocultar propiedades.</p>
-    <label>Email<input autocomplete="username" name="email" required type="email"/></label>
+<main class="entrar" id="entrar" hidden>
+  <form id="formEntrar">
+    <img alt="" src="/media/ui/logo.png" width="72" height="72"/>
+    <h1>Administrar fotos</h1>
+    <p>Entrá con el mismo usuario y contraseña del CRM.</p>
+    <label>Usuario (mail)<input autocomplete="username" name="email" required type="email" inputmode="email" autocapitalize="none"/></label>
     <label>Contraseña<input autocomplete="current-password" name="password" required type="password"/></label>
-    <p class="form-error" hidden id="loginError"></p>
-    <button type="submit">Entrar</button>
+    <p class="error" hidden id="errorEntrar"></p>
+    <button class="bt fuerte" type="submit">Entrar</button>
+    <a class="chico" href="/">Volver a la web</a>
   </form>
 </main>
-<main class="app" hidden id="appView">
-  <header class="top">
-    <div>
-      <strong>Propiedades</strong>
-      <span id="sessionEmail"></span>
-    </div>
-    <div class="top-actions">
-      <a href="/">Ver sitio</a>
-      <button class="ghost" id="showAppraisals" type="button">Tasaciones</button>
-      <button id="newProperty" type="button">Nueva propiedad</button>
-      <button class="ghost" id="signOut" type="button">Salir</button>
-    </div>
-  </header>
-  <p class="banner" hidden id="banner"></p>
-  <section class="list appraisals" hidden id="appraisals"></section>
-  <div class="layout">
-    <section class="list" id="list"></section>
-    <form class="editor" hidden id="editor">
-      <div class="editor-head">
-        <h2 id="editorTitle">Nueva propiedad</h2>
-        <button class="ghost" id="closeEditor" type="button">Cerrar</button>
-      </div>
-      <label>Título en la tarjeta<input name="card_title" required/></label>
-      <label>Título del detalle<input name="title" required/></label>
-      <label>Operación
-        <select name="operation">
-          <option>Venta</option>
-          <option>Alquiler</option>
-          <option>Venta Alquiler</option>
-        </select>
-      </label>
-      <label>Tipo
-        <select name="property_type">
-          <option>Casas</option>
-          <option>Departamentos</option>
-          <option>Locales</option>
-          <option>Terrenos</option>
-          <option>Galpones</option>
-          <option>Predios</option>
-        </select>
-      </label>
-      <label>Ubicación<input name="location"/></label>
-      <label>Precio<input name="price_label" placeholder="USD 48.000"/></label>
-      <label>Teléfono<input name="phone"/></label>
-      <label>WhatsApp<input name="whatsapp" placeholder="543517191888"/></label>
-      <label>Nota corta<input name="note"/></label>
-      <label>Etiquetas extra<textarea name="badges" rows="2" placeholder="Una por línea. La operación se muestra sola."></textarea></label>
-      <label>Datos de la tarjeta<textarea name="meta" rows="4" placeholder="Una línea por dato: dormitorios, baños, cochera…"></textarea></label>
-      <label>Descripción<textarea name="description" rows="5"></textarea></label>
-      <label>Características<textarea name="features" rows="6" placeholder="Una por línea. Se ven al abrir la propiedad."></textarea></label>
-      <label>Condiciones<textarea name="contract" rows="2"></textarea></label>
-      <label class="check"><input name="published" type="checkbox"/> Publicada en el sitio</label>
-      <div class="photos-head">
-        <strong>Fotos</strong>
-        <label class="file-btn">Agregar fotos<input accept="image/*" hidden id="photoInput" multiple type="file"/></label>
-      </div>
-      <div id="photos"></div>
-      <p class="form-error" hidden id="editorError"></p>
-      <div class="editor-actions">
-        <button type="submit">Guardar</button>
-        <button class="danger" hidden id="deleteProperty" type="button">Eliminar</button>
-      </div>
-    </form>
-  </div>
+
+<main id="lista" hidden>
+  <header class="barra"><h1>Fotos</h1><a class="bt" href="/">Ver la web</a><button class="bt" id="salir" type="button">Salir</button></header>
+  <div class="buscar"><input id="buscar" type="search" placeholder="Buscar propiedad" autocomplete="off" aria-label="Buscar propiedad"/>
+    <div class="tabs" id="tabs" role="group" aria-label="Qué mostrar"></div></div>
+  <div class="props" id="props"></div>
+  <p class="pie"><a href="/admin/datos.html">Panel anterior</a></p>
 </main>
-<script src="/admin/admin.js" type="module"></script>
+
+<main id="editor" hidden>
+  <header class="barra"><button class="bt" id="atras" type="button"><span aria-hidden="true">‹</span> Volver</button><h1 id="nombre"></h1></header>
+  <div class="acciones"><button class="bt" id="ordenar" type="button">Ordenar tocando</button><a class="bt" id="drive" target="_blank" rel="noopener" hidden>Carpeta de Drive</a><a class="bt" id="verFicha" target="_blank" rel="noopener">Ver ficha</a></div>
+  <p class="ayuda" id="ayuda"></p>
+  <div class="grilla" id="grilla"></div>
+  <input accept="image/*" hidden id="archivos" multiple type="file"/>
+  <div class="guardar" id="guardar" hidden><button class="bt" id="deshacer" type="button">Deshacer</button><button class="bt fuerte" id="btGuardar" type="button">Guardar cambios</button></div>
+</main>
+
+<div class="hoja" id="hoja" hidden role="dialog" aria-modal="true" aria-label="Foto">
+  <div class="hoja-in"><img alt="" id="hojaFoto"/>
+    <div class="hoja-bts"><button class="bt fuerte" data-h="portada" type="button">Poner de portada</button>
+      <button class="bt" data-h="antes" type="button">‹ Mover antes</button><button class="bt" data-h="despues" type="button">Mover después ›</button>
+      <button class="bt rojo" data-h="sacar" type="button">Sacar de la web</button><button class="bt" data-h="cerrar" type="button">Listo</button></div></div>
+</div>
+<p class="aviso" id="aviso" role="status" hidden></p>
+<script src="/admin/fotos.js" type="module"></script>
 </body>
 </html>

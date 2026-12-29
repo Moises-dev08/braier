@@ -178,5 +178,31 @@ html .property-page .detail-panel.detail-panel,html .property-page .detail-card.
 .property-page .detail-main.entera{background:none}
 .property-page .detail-main.alta img{object-position:50% 0}
 @media(prefers-reduced-motion:reduce){.amb-par,.ds,.ow-av i{transition:none}}
-@media(max-width:900px){.property-page .detail-left>.dx-cuenta{order:2}.property-page .detail-left>.dx-visita{order:3}.property-page .detail-left>.detail-map{order:4}.property-page .detail-left>.detail-description{order:1}}
+@media(max-width:900px){.property-page .detail-left>.dx-cuenta{order:2}.property-page .detail-left>.detail-map{order:3}.property-page .detail-left>.dx-visita{order:4}.property-page .detail-left>.detail-description{order:1}}
 .property-page .detail-panel .pc-flag{display:inline-flex;align-items:center;min-height:28px}
+
+/* Botón "Abrir" en las tarjetas y en las destacadas */
+.pc-fila{display:flex;align-items:center;justify-content:space-between;gap:10px}.pc-fila .pc-price{min-width:0}
+.pc-abrir,.ds-abrir{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 15px 0 17px;border-radius:999px;font-size:15px;font-weight:760;letter-spacing:0;color:#fff!important;text-decoration:none;box-shadow:var(--vn-borde)}
+.pc-abrir{background:rgba(22,27,31,.86)}.ds-abrir{background:var(--vn-fondo);-webkit-backdrop-filter:var(--vn-filtro);backdrop-filter:var(--vn-filtro);margin-left:auto;text-shadow:none}
+.pc-abrir i,.ds-abrir i{font-style:normal;font-size:21px;line-height:1;margin-top:-3px}
+.ds-precio{align-items:center}
+/* "Volver" en vidrio negro */
+.property-page .header .back-btn{display:inline-flex;align-items:center;gap:6px;width:auto;height:42px;padding:0 15px 0 11px;border:0;border-radius:999px;font-size:15px;background:var(--vn-fondo);-webkit-backdrop-filter:var(--vn-filtro);backdrop-filter:var(--vn-filtro);box-shadow:var(--vn-borde)}
+.property-page .back-btn span{font-size:27px;line-height:1;margin-top:-4px}.property-page .back-btn b{font-weight:760}
+@media(max-width:760px){body.property-page .header.header{grid-template-columns:auto minmax(0,1fr)!important;gap:6px}.property-page .header-space{display:none}}
+/* Anteriores: apenas un renglón, para quien lo busque */
+.rented-box.rented-box{margin:10px auto 0;padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.rented-box.rented-box summary{justify-content:center;padding:10px;font-size:13px;font-weight:600;color:rgba(255,255,255,.55)}
+/* Aviso de búsqueda: el cliente escribe qué busca */
+.al-busco{display:grid;gap:6px}.al-busco span{font-size:14px;font-weight:700;color:#33424a}
+.al-busco textarea{width:100%;box-sizing:border-box;border:1px solid #c9d4d9;border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;line-height:1.35;color:#29343B;background:#fff;resize:vertical}
+.al-what{align-items:center}.al-what small{color:#5b6870;font-size:13px}
+/* Pie: logo chico y la web una sola vez */
+.footer.footer{display:flex;align-items:center;gap:10px}.footer img{width:34px;height:34px;object-fit:contain;border-radius:9px;background:#fff;padding:2px;box-sizing:border-box}
+@media(max-width:760px){body:has(.vitrina) .footer.footer,.property-page .footer.footer{padding-right:96px!important}}.footer .foot-admin{margin-left:auto;color:inherit;opacity:.6;font-weight:600;font-size:12.5px;padding:10px 0}
+@media(min-width:761px){.footer.footer{max-width:1192px;margin:0 auto;padding-right:100px!important}}
+/* Fondo del buscador: una sola foto, sobria, con un velo gris neutro */
+.hx .hx-bg{display:block;inset:0;background:#3a4145 url(/media/ui/buscador-b.jpg) center/cover}
+.hx.hx::after{background:linear-gradient(180deg,rgba(26,30,33,.28),rgba(26,30,33,.34) 60%,rgba(26,30,33,.5))}
+.pc-title{-webkit-line-clamp:3!important}

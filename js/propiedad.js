@@ -131,11 +131,11 @@ function render(l, all){
           +(desc2.secsHtml?'<div class="dx-secs">'+desc2.secsHtml+'</div>':'')
         +'</section>'
         +(cuenta?'<section class="detail-card dx-cuenta"><h2>Cuánto es por mes</h2><dl><div><dt>Alquiler</dt><dd>'+plata(cuenta.alquiler)+'</dd></div><div><dt>Expensas</dt><dd>aprox. '+plata(cuenta.expensas)+'</dd></div><div class="tot"><dt>Total</dt><dd>aprox. '+plata(cuenta.alquiler+cuenta.expensas)+'</dd></div></dl></section>':'')
-        +(l.available?'<section class="detail-card dx-visita"><h2>¿Cuándo la querés ver?</h2><div class="vi-dias" role="group" aria-label="Día">'+dias.map((d,i)=>'<button type="button" data-dia="'+i+'" aria-pressed="false" aria-label="'+DIA[d.getDay()]+' '+d.getDate()+'"><small>'+DIA[d.getDay()].slice(0,3)+'</small>'+d.getDate()+'</button>').join("")+'</div><div class="vi-hora" role="group" aria-label="Horario"><button type="button" data-hora="a la mañana" aria-pressed="false">Mañana</button><button type="button" data-hora="a la tarde" aria-pressed="false">Tarde</button><button type="button" class="vi-pedir" id="pedirVisita">Pedir visita</button></div><small class="vi-nota">Te confirmamos el horario por WhatsApp.</small></section>':'')
         +'<section class="detail-card detail-map"><h2>Ubicación</h2><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z='+mapZoom+'&hl=es&output=embed"></iframe>'
-          +(where?'<div class="map-chip">'+pin+'<span><strong>'+esc(where)+'</strong>'+(place?' · '+esc(place):'')+'</span></div>':'')
+          +(where?'<div class="map-chip">'+pin+'<span>'+(place.startsWith(where)?'<strong>'+esc(place)+'</strong>':'<strong>'+esc(where)+'</strong>'+(place?' · '+esc(place):''))+'</span></div>':'')
           +'<a class="map-open" href="'+mapsLink+'" target="_blank" rel="noopener">Abrir en Maps ↗</a></div>'
           +'<small>Ubicación aproximada. Te pasamos la dirección exacta por WhatsApp.</small></section>'
+        +(l.available?'<section class="detail-card dx-visita"><h2>¿Cuándo la querés ver?</h2><div class="vi-dias" role="group" aria-label="Día">'+dias.map((d,i)=>'<button type="button" data-dia="'+i+'" aria-pressed="false" aria-label="'+DIA[d.getDay()]+' '+d.getDate()+'"><small>'+DIA[d.getDay()].slice(0,3)+'</small>'+d.getDate()+'</button>').join("")+'</div><div class="vi-hora" role="group" aria-label="Horario"><button type="button" data-hora="a la mañana" aria-pressed="false">Mañana</button><button type="button" data-hora="a la tarde" aria-pressed="false">Tarde</button><button type="button" class="vi-pedir" id="pedirVisita">Pedir visita</button></div><small class="vi-nota">Te confirmamos el horario por WhatsApp.</small></section>':'')
       +'</div>'
       +'<aside class="detail-side"><div class="detail-panel">'
         +'<div class="detail-chips">'+l.offers.map(o=>'<span class="badge'+(o.available?'':' badge-off')+'">'+esc(OP_LABEL[o.op])+(o.available?'':' · '+esc(o.status))+'</span>').join("")+flags.map(b=>'<span class="pc-flag pc-'+b.k+'">'+esc(b.t)+'</span>').join("")+'</div>'
@@ -267,3 +267,9 @@ async function init(){
   }
 }
 init();
+
+// "Volver": si venía navegando la web, vuelve adonde estaba, con sus filtros; si entró por un link, va a todas las propiedades.
+document.querySelector(".back-btn")?.addEventListener("click",e=>{
+  let interno=false; try{interno=new URL(document.referrer).origin===location.origin;}catch{}
+  if(interno&&history.length>1){e.preventDefault();history.back();}
+});
