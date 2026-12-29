@@ -156,6 +156,12 @@ function render(l, all){
   let index=0;
   const main=root.querySelector("#mainPhoto"), count=root.querySelector(".detail-count"), thumbs=[...root.querySelectorAll(".detail-thumb")];
   const show=i=>{if(!images.length)return;index=(i+images.length)%images.length;main.src=thumb(images[index].url,1200);count.textContent=(index+1)+" / "+images.length;thumbs.forEach((t,j)=>t.classList.toggle("active",j===index));};
+  // Las portadas cuadradas suelen traer un cartel abajo (tipo, barrio y precio): se muestran enteras, sin recorte ni difuminado.
+  // Las muy altas se alinean arriba. Las demás fotos se recortan como siempre.
+  const medir=()=>{const r=main.naturalWidth/main.naturalHeight; if(!r) return; const b=main.parentNode, cuadrada=r>.9&&r<1.25;
+    b.classList.toggle("entera",cuadrada); b.classList.toggle("alta",r<.7);
+    if(index===0&&cuadrada){b.parentNode.classList.add("cuadrada");b.style.setProperty("--r",r.toFixed(4));}};
+  if(main){main.addEventListener("load",medir);if(main.complete)medir();}
   thumbs.forEach(t=>t.addEventListener("click",()=>show(Number(t.dataset.i))));
   root.querySelector(".dm-prev")?.addEventListener("click",()=>show(index-1));
   root.querySelector(".dm-next")?.addEventListener("click",()=>show(index+1));
