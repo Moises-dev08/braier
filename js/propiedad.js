@@ -1,4 +1,5 @@
 import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, whereOf, shortTitle, cardTitle, placeOf, thumb, mapQueryOf} from "./catalog-core.js";
+import {ambiente} from "./ambiente.js";
 
 const root=document.getElementById("detail");
 function idFromUrl(){
@@ -47,6 +48,15 @@ function structured(text, features){
     +'</div></details>').join("");
   return {introHtml, secsHtml};
 }
+// Cuenta del mes: solo alquileres en pesos con precio cerrado y expensas que ya figuran en la web. Si falta algo, no se muestra.
+export function cuentaMes(l){
+  const o=l.offers.find(x=>x.available&&x.op==="Alquiler"); if(!o||o.currency!=="ARS"||!o.amount||/desde|aprox/i.test(o.label)) return null;
+  const m=(String(l.note||"")+"\n"+String(l.description||"")).match(/expensas[^$\n]{0,40}\$\s?(\d[\d.]*)(?!\s*(?:y|a|-)\s*\$)/i);
+  const e=m?Number(m[1].replace(/\./g,"")):0; return e?{alquiler:o.amount,expensas:e}:null;
+}
+// Próximos días para pedir una visita (sin domingos). Es un pedido: la fecha la confirman Uriel o Bernardo.
+const DIA=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+function diasVisita(){const h=new Date(),o=[];for(let i=1;o.length<8;i++){const d=new Date(h.getFullYear(),h.getMonth(),h.getDate()+i);if(d.getDay())o.push(d);}return o;}
 function similar(all, l){
   const mainOp=(l.offers.find(o=>o.available)||l.offers[0]||{}).op;
   const ref=sortValue((l.offers.find(o=>o.op===mainOp))||null);
@@ -82,12 +92,14 @@ function render(l, all){
   let canon=document.querySelector('link[rel="canonical"]');if(!canon){canon=document.createElement("link");canon.rel="canonical";document.head.appendChild(canon);}canon.href=location.origin+propertyUrl(l);
 
   // Fila de íconos: solo lo que el CRM tiene cargado (lo que falta no se muestra, nunca se inventa).
+  // Mascotas y contrato son datos del alquiler: no van en la ficha de una venta.
+  const alquila=l.offers.some(o=>o.op!=="Venta");
   const facts=[];
   if(l.facts.dorm&&l.type!=="Locales")facts.push(["🛏️",l.facts.dorm+" dorm."]);
   if(l.facts.banos)facts.push(["🛁",l.facts.banos+" baño"+(l.facts.banos>1?"s":"")]);
   if(l.facts.m2)facts.push(["📐",l.facts.m2+" m²"]);
   if(l.facts.cochera)facts.push(["🚗","Cochera"]);
-  if(petsText(l.facts.mascotas))facts.push(["🐾",petsText(l.facts.mascotas)]);
+  if(alquila&&petsText(l.facts.mascotas))facts.push(["🐾",petsText(l.facts.mascotas)]);
   if(ageText(l.facts.antiguedad))facts.push(["🏗️",ageText(l.facts.antiguedad)]);
   // El barrio ya va en el título y la calle debajo: no se repite acá.
   const flags=listingBadges(l);
@@ -107,6 +119,7 @@ function render(l, all){
   const waIcon='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
   const shareIcon='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const mapsLink="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(mapQuery);
+  const cuenta=cuentaMes(l), plata=n=>"$"+n.toLocaleString("es-AR"), dias=diasVisita();
   root.innerHTML=
     '<nav class="detail-crumbs"><a href="/#destacadas">‹ Todas las propiedades</a><span>'+esc(l.type)+'</span></nav>'
     +notAvailable
@@ -117,6 +130,8 @@ function render(l, all){
           +'<button class="dx-more" type="button" id="dxMore" hidden>Ver más</button>'
           +(desc2.secsHtml?'<div class="dx-secs">'+desc2.secsHtml+'</div>':'')
         +'</section>'
+        +(cuenta?'<section class="detail-card dx-cuenta"><h2>Cuánto es por mes</h2><dl><div><dt>Alquiler</dt><dd>'+plata(cuenta.alquiler)+'</dd></div><div><dt>Expensas</dt><dd>aprox. '+plata(cuenta.expensas)+'</dd></div><div class="tot"><dt>Total</dt><dd>aprox. '+plata(cuenta.alquiler+cuenta.expensas)+'</dd></div></dl></section>':'')
+        +(l.available?'<section class="detail-card dx-visita"><h2>¿Cuándo la querés ver?</h2><div class="vi-dias" role="group" aria-label="Día">'+dias.map((d,i)=>'<button type="button" data-dia="'+i+'" aria-pressed="false" aria-label="'+DIA[d.getDay()]+' '+d.getDate()+'"><small>'+DIA[d.getDay()].slice(0,3)+'</small>'+d.getDate()+'</button>').join("")+'</div><div class="vi-hora" role="group" aria-label="Horario"><button type="button" data-hora="a la mañana" aria-pressed="false">Mañana</button><button type="button" data-hora="a la tarde" aria-pressed="false">Tarde</button><button type="button" class="vi-pedir" id="pedirVisita">Pedir visita</button></div><small class="vi-nota">Te confirmamos el horario por WhatsApp.</small></section>':'')
         +'<section class="detail-card detail-map"><h2>Ubicación</h2><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z='+mapZoom+'&hl=es&output=embed"></iframe>'
           +(where?'<div class="map-chip">'+pin+'<span><strong>'+esc(where)+'</strong>'+(place?' · '+esc(place):'')+'</span></div>':'')
           +'<a class="map-open" href="'+mapsLink+'" target="_blank" rel="noopener">Abrir en Maps ↗</a></div>'
@@ -129,7 +144,7 @@ function render(l, all){
         +'<div class="detail-prices'+(offers.length>1?' multi':'')+'">'+offers.map(o=>'<div>'+(offers.length>1?'<small>'+esc(OP_LABEL[o.op])+'</small>':'')+'<strong>'+esc(o.label)+'</strong></div>').join("")+'</div>'
         +(l.note?'<p class="detail-note">'+esc(l.note)+'</p>':'')
         +(facts.length?'<ul class="dx-icons">'+facts.map(([i,v])=>'<li><span aria-hidden="true">'+i+'</span>'+esc(v)+'</li>').join("")+'</ul>':'')
-        +(l.contract?'<p class="detail-contract">'+esc(l.contract)+'</p>':'')
+        +(alquila&&l.contract?'<p class="detail-contract">'+esc(l.contract)+'</p>':'')
         +'<div class="dp-actions"><a class="property-contact" id="consultBtn" href="'+waLink(waText)+'" target="_blank" rel="noopener">'+waIcon+'Consultar por WhatsApp</a>'
         +'<button class="detail-share" type="button" aria-label="Compartir esta propiedad" title="Compartir">'+shareIcon+'</button></div>'
       +'</div></aside>'
@@ -167,10 +182,16 @@ function render(l, all){
   if(cb&&"IntersectionObserver" in window){
     new IntersectionObserver(([en])=>document.body.classList.toggle("dx-bar-on",!en.isIntersecting&&en.boundingClientRect.top<0)).observe(cb);
   } else document.body.classList.add("dx-bar-on");
-  // Fondo "ambiente" tomado de la foto principal (se ve a través del vidrio del recuadro de datos).
-  if(images[0]) document.body.style.setProperty("--amb","url('"+String(thumb(images[0].url,320)).replace(/'/g,"%27")+"')");
+  // Toda la ficha va sobre un mismo fondo, con los colores difuminados de la foto de portada.
+  if(images[0]) ambiente(images[0].url); else document.body.classList.add("con-amb");
+  // Visita: se elige día y horario tocando, y viaja con la consulta.
+  const vis={dia:null,hora:""}, vbox=root.querySelector(".dx-visita");
+  vbox?.addEventListener("click",e=>{const b=e.target.closest("[data-dia],[data-hora]");if(!b)return;
+    if(b.dataset.dia) vis.dia=dias[Number(b.dataset.dia)]; else vis.hora=b.dataset.hora;
+    [...b.parentNode.querySelectorAll("[aria-pressed]")].forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));});
+  const visita=()=>["Me gustaría visitarla",vis.dia?"el "+DIA[vis.dia.getDay()]+" "+vis.dia.getDate()+"/"+(vis.dia.getMonth()+1):"",vis.hora].filter(Boolean).join(" ")+".";
   // Consulta: antes de abrir WhatsApp pide nombre y WhatsApp, y la deja anotada en el CRM.
-  bindConsult(l, waText);
+  bindConsult(l, waText, visita);
   // Compartir
   root.querySelector(".detail-share").addEventListener("click",async e=>{
     const url=location.origin+propertyUrl(l);
@@ -183,7 +204,7 @@ function render(l, all){
 
 // ---------- Consulta (queda en el CRM como lead "Web" vinculado a esta propiedad) ----------
 const SAVED="braier-contacto";
-function bindConsult(l, waText){
+function bindConsult(l, waText, visita){
   const btn=root.querySelector("#consultBtn"); if(!btn) return;
   const offer=l.offers.find(o=>o.available)||l.offers[0]||{};
   const wrap=document.createElement("div");
@@ -201,10 +222,12 @@ function bindConsult(l, waText){
   const form=wrap.querySelector("#consultForm"), err=wrap.querySelector("#consultError");
   try{const saved=JSON.parse(localStorage.getItem(SAVED)||"{}");form.nombre.value=saved.nombre||"";form.telefono.value=saved.telefono||"";}catch{}
   const close=()=>{wrap.classList.remove("open");document.body.classList.remove("menu-open","consult-open");};
-  const open=e=>{e.preventDefault();wrap.classList.add("open");document.body.classList.add("menu-open","consult-open");setTimeout(()=>(form.nombre.value?form.querySelector(".consult-go"):form.nombre).focus(),80);};
+  let extra="";
+  const open=e=>{e.preventDefault();extra=e.currentTarget.id==="pedirVisita"?visita():"";wrap.querySelector("#consultTitle").textContent=extra?"Pedí tu visita":"Consultá por esta propiedad";wrap.querySelector("#consultSkip").href=waLink(waText+(extra?". "+extra:""));wrap.classList.add("open");document.body.classList.add("menu-open","consult-open");setTimeout(()=>(form.nombre.value?form.querySelector(".consult-go"):form.nombre).focus(),80);};
   // El botón grande y el globito verde de WhatsApp de esta página abren lo mismo.
   btn.addEventListener("click",open);
   document.querySelector("a.whatsapp")?.addEventListener("click",open);
+  root.querySelector("#pedirVisita")?.addEventListener("click",open);
   root.querySelector("#barConsult")?.addEventListener("click",open);
   wrap.querySelector("#consultClose").addEventListener("click",close);
   wrap.addEventListener("click",e=>{if(e.target===wrap)close();});
@@ -215,8 +238,8 @@ function bindConsult(l, waText){
     const nombre=form.nombre.value.trim(), telefono=form.telefono.value.trim();
     if(nombre.length<2||telefono.replace(/\D/g,"").length<6){err.hidden=false;err.textContent="Completá tu nombre y tu WhatsApp.";return;}
     try{localStorage.setItem(SAVED,JSON.stringify({nombre,telefono}));}catch{}
-    sendContact({tipo:"consulta",nombre,telefono,property_id:offer.rowId||l.id,operation:offer.op||"",link:location.origin+propertyUrl(l)});
-    window.open(waLink("Hola Braier Propiedades, soy "+nombre+". Quisiera consultar por: "+l.title+" ("+location.origin+propertyUrl(l)+")"),"_blank","noopener");
+    sendContact({tipo:"consulta",nombre,telefono,property_id:offer.rowId||l.id,operation:offer.op||"",mensaje:extra,link:location.origin+propertyUrl(l)});
+    window.open(waLink("Hola Braier Propiedades, soy "+nombre+". Quisiera consultar por: "+l.title+" ("+location.origin+propertyUrl(l)+")"+(extra?". "+extra:"")),"_blank","noopener");
     close();
   });
 }

@@ -26,6 +26,7 @@
 <link rel="icon" href="/media/ui/logo.png" type="image/png"/>
 <link rel="apple-touch-icon" href="/media/share/apple-touch.png"/>
 <link href="/css/site.css" rel="stylesheet"/>
+<link href="/css/ambiente.css" rel="stylesheet"/>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -72,8 +73,7 @@
 </nav>
 <nav aria-label="Navegación principal" class="menu-panel" id="menuPanel">
 <a data-close="" href="#inicio">Inicio <span>→</span></a>
-<a data-close="" href="#destacadas">Propiedades <span>→</span></a>
-<a aria-pressed="true" class="active" data-show-all="menu" href="/#destacadas">Todas las propiedades <span>→</span></a>
+<a data-close="" data-show-all="menu" href="#destacadas">Propiedades <span>→</span></a>
 <a aria-pressed="false" data-set-op="Venta" href="/?op=venta#destacadas">Venta <span>→</span></a>
 <a aria-pressed="false" data-set-op="Alquiler" href="/?op=alquiler#destacadas">Alquiler <span>→</span></a>
 <a aria-pressed="false" data-set-op="Temporal" href="/?op=temporario#destacadas">Temporario <span>→</span></a>
@@ -122,7 +122,8 @@
 </div>
 </div>
 </section>
-<section class="section" id="destacadas">
+<section class="vitrina" id="vitrina" aria-label="Propiedades destacadas"><div class="ds-cab"><h2>Propiedades destacadas</h2></div><div class="ds-tira"><div class="ds ds-carga"></div><div class="ds ds-carga"></div></div></section>
+<section class="section" id="destacadas" hidden>
 <div class="view-bar"><div class="result-bar" id="resultBar" aria-live="polite"></div><div class="view-toggle" id="viewToggle" hidden role="group" aria-label="Cómo ver las propiedades"><button type="button" data-view="list" class="on">Lista</button><button type="button" data-view="map">Mapa</button></div></div>
 <div class="map-wrap" id="mapWrap" hidden><div id="mapEl" aria-label="Mapa de propiedades"></div><p class="map-note" id="mapNote"></p></div>
 <div class="operation-panels is-loading" id="cards"><div class="catalog-loading">Cargando propiedades…</div></div>
@@ -130,29 +131,10 @@
 <div class="alert-box" id="searchAlert" hidden></div>
 <details class="rented-box" id="rentedBox" hidden><summary><span>Ya no disponibles</span><small>Ver</small></summary><p class="rented-lede">Estas ya se alquilaron, se vendieron o están reservadas. Son una muestra de lo que movemos. Si buscás algo parecido, escribinos y te avisamos apenas entre algo así.</p><div class="operation-grid property-type-grid rented-grid"></div></details>
 <noscript><div class="empty-state">Para ver las propiedades activá JavaScript o escribinos por WhatsApp al +54 351 719 1888.</div></noscript>
-<div class="owner-lead" id="captar-propiedad" aria-labelledby="ownerLeadTitle">
-  <div class="owner-lead-copy">
-    <span class="owner-lead-kicker">PARA PROPIETARIOS</span>
-    <h2 id="ownerLeadTitle">¿Tenés una propiedad para vender, alquilar o administrar?</h2>
-    <p>Te acompañamos con tasación, publicación, comercialización y administración tradicional o temporaria.</p>
-    <div class="owner-lead-services" aria-label="Servicios para propietarios">
-      <span>Tasaciones</span><span>Venta y alquiler</span><span>Administración tradicional</span><span>Administración temporaria</span>
-    </div>
-    <a class="owner-lead-whatsapp" href="https://wa.me/543517191888?text=Hola%20Braier%20Propiedades%2C%20quiero%20publicar%20una%20propiedad." rel="noopener" target="_blank"><img alt="" aria-hidden="true" class="owner-wa-icon" src="/media/ui/owner-wa.png"/><span class="owner-wa-label">Hablar por WhatsApp</span><span aria-hidden="true" class="owner-wa-arrow">→</span></a>
-  </div>
-  <form class="owner-lead-form" id="ownerLeadForm">
-    <div class="owner-lead-form-title">Contanos sobre tu propiedad</div>
-    <div class="owner-lead-fields">
-      <label>Nombre<input name="ownerName" required type="text" placeholder="Tu nombre" autocomplete="name"/></label>
-      <label>WhatsApp<input name="ownerPhone" required type="tel" placeholder="Tu número" autocomplete="tel"/></label>
-      <label>¿Qué necesitás?<select name="ownerOperation" required><option value="">Seleccionar</option><option>Vender</option><option>Alquilar</option><option>Administrar un alquiler tradicional</option><option>Administrar un alquiler temporario</option></select></label>
-      <label>Tipo de propiedad<select name="ownerType" required><option value="">Seleccionar</option><option>Casa</option><option>Departamento</option><option>Local comercial</option><option>Terreno</option><option>Galpón o predio</option><option>Otro</option></select></label>
-            <label class="owner-lead-wide">Mensaje<textarea name="ownerMessage" rows="3" placeholder="Contanos brevemente sobre la propiedad"></textarea></label>
-    </div>
-    <button class="owner-lead-submit" type="submit">Quiero publicar mi propiedad <span aria-hidden="true">→</span></button>
-    <small>Al enviar, se abrirá WhatsApp con la consulta preparada.</small>
-  </form>
-</div>
+</section>
+<section class="ow" id="captar-propiedad" aria-labelledby="owTitulo">
+<div class="ow-in"><div class="ow-txt"><h2 id="owTitulo">¿Tenés una propiedad?</h2><p>Tocá las opciones y nos llega tu consulta armada por WhatsApp.</p></div>
+<div class="ow-pasos" id="duenosPasos"></div></div>
 </section>
 <section class="contact-wrap" id="contacto"><div class="contact"><div><h2>Hablemos de tu próxima propiedad.</h2><p>Venta, alquiler, administración y asesoramiento con atención cercana y criterio profesional.</p></div><div class="contact-box">
 <a class="contact-row" href="https://wa.me/543517191888?text=Hola%20Braier%20Propiedades%2C%20quisiera%20hacer%20una%20consulta." rel="noopener" target="_blank"><span class="social-icon is-whatsapp"><img alt="WhatsApp" class="social-app-icon" src="/media/ui/whatsapp.png"/></span><span class="social-meta"><small>WhatsApp</small><strong>+54 351 719 1888</strong></span><span class="social-arrow">→</span></a>
@@ -164,11 +146,6 @@
 </main>
 <footer class="footer">Braier Propiedades · braierpropiedades.com</footer>
 <a aria-label="Consultar por WhatsApp" class="whatsapp" href="https://wa.me/543517191888?text=Hola%20Braier%20Propiedades%2C%20quisiera%20hacer%20una%20consulta." target="_blank"><span class="wa-glass-in" aria-hidden="true"><svg class="wa-glass-svg" viewBox="0 0 68 68" width="68" height="68"><defs><linearGradient id="waG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#61D46D"/><stop offset="1" stop-color="#25B23B"/></linearGradient></defs><path d="M35 1a31 31 0 1 1 0 62a31 31 0 0 1-12.4-2.6L2.4 67.2 8.2 46.2A31 31 0 0 1 35 1Z" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="2"/><g transform="translate(35 32) scale(2.43) translate(-12.4 -11.6)"><circle cx="12.4" cy="11.6" r="11.1" fill="#fff"/><path d="M3.4 16.2 .5 23.5l7.6-2.3z" fill="#fff"/><circle cx="12.4" cy="11.6" r="9.3" fill="url(#waG)"/><path d="M4.9 16.6 2.8 21.6l5.4-1.7z" fill="url(#waG)"/><g transform="translate(12.4 11.6) scale(1.06) translate(-12 -12)"><path fill="#fff" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/></g></g></svg></span></a>
-<div aria-labelledby="tasacionTitle" aria-modal="true" class="modal-backdrop" id="tasacionModal" role="dialog">
-<div class="modal"><h3 id="tasacionTitle">Solicitá una tasación</h3><p>Contanos sobre tu propiedad y te contactamos para asesorarte.</p><form id="tasacionForm"><div class="modal-grid"><div class="field"><label for="tasacionName">Nombre y apellido</label><input autocomplete="name" id="tasacionName" name="full_name" placeholder="Tu nombre" required/></div><div class="field"><label for="tasacionPhone">Teléfono o WhatsApp</label><input autocomplete="tel" id="tasacionPhone" name="phone" placeholder="351…" required/></div><div class="field"><label for="tasacionEmail">Email opcional</label><input autocomplete="email" id="tasacionEmail" name="email" placeholder="nombre@email.com" type="email"/></div><div class="field"><label for="tasacionType">Tipo de propiedad</label><select id="tasacionType" name="property_type"><option>Casa</option><option>Departamento</option><option>Local</option><option>Terreno</option><option>Galpón</option><option>Predio</option></select></div><div class="field"><label for="tasacionLocation">Barrio o localidad</label><input id="tasacionLocation" name="location" placeholder="Ej. Cerro de las Rosas"/></div><div class="field"><label for="tasacionComment">Comentario opcional</label><input id="tasacionComment" name="comment" placeholder="Breve detalle"/></div></div><p class="tasacion-error" hidden id="tasacionError"></p><div class="modal-actions"><button class="secondary" id="closeTasacion" type="button">Cerrar</button><button class="primary" id="sendTasacion" type="submit">Solicitar tasación</button></div></form></div>
-</div>
-
-
 <script defer src="/js/liquid.js"></script>
 <script type="module" src="/js/site.js"></script>
 </body>
