@@ -23,18 +23,18 @@ body .header.header{background:rgba(53,79,92,.95)!important}
 :root{--vn-fondo:rgba(22,27,31,.42);--vn-filtro:blur(12px) saturate(150%) brightness(.62);--vn-borde:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 1px rgba(255,255,255,.14),0 6px 18px rgba(6,14,18,.22)}
 .hx .hx-ops,.hx .hx-cat:not(.active),.hx .hx-filt:not(.active):not(.has-active){background:var(--vn-fondo)!important;-webkit-backdrop-filter:var(--vn-filtro);backdrop-filter:var(--vn-filtro);box-shadow:var(--vn-borde)!important}
 @media(prefers-reduced-transparency:reduce){:root{--vn-fondo:#262d32;--vn-filtro:none}}
-.vitrina{padding:14px 0 30px;color:#fff;overflow:clip}
+.vitrina{padding:12px 0 20px;color:#fff;overflow:clip}
 .ds-cab{max-width:1192px;margin:0 auto;padding:0 16px 12px;display:flex;justify-content:space-between;align-items:center}
 .ds-cab h2{margin:0;font-size:22px;letter-spacing:-.02em;color:#fff}
-/* Las fotos ocupan todo el ancho y se funden una con la otra: cada una se pasa 11vw para cada lado (--p) y se desvanece ahí */
-.ds-caja{position:relative;--p:11vw}
-.ds-tira{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 11vw}
+/* Las fotos ocupan todo el ancho y se funden una con la otra: cada una se pasa apenas (--p) para cada lado y se desvanece ahí */
+.ds-caja{position:relative;--p:4.5vw}
+.ds-tira{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 4.5vw}
 .ds-tira::-webkit-scrollbar{display:none}
-.ds{position:relative;flex:0 0 78vw;height:clamp(400px,56svh,540px);scroll-snap-align:center;color:#fff!important;text-decoration:none}
+.ds{position:relative;flex:0 0 91vw;height:clamp(400px,56svh,540px);scroll-snap-align:center;color:#fff!important;text-decoration:none}
 .ds-carga{opacity:.5}
 .ds-marco{position:absolute;inset:0 calc(var(--p)*-1);overflow:hidden;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) calc(var(--p)*1),#000 calc(var(--p)*2),#000 calc(100% - var(--p)*2),rgba(0,0,0,.5) calc(100% - var(--p)*1),transparent 100%),linear-gradient(180deg,transparent 0,#000 11%,#000 66%,transparent 100%);
-  mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) calc(var(--p)*1),#000 calc(var(--p)*2),#000 calc(100% - var(--p)*2),rgba(0,0,0,.5) calc(100% - var(--p)*1),transparent 100%),linear-gradient(180deg,transparent 0,#000 11%,#000 66%,transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) calc(var(--p)*1),#000 calc(var(--p)*2),#000 calc(100% - var(--p)*2),rgba(0,0,0,.5) calc(100% - var(--p)*1),transparent 100%),linear-gradient(180deg,transparent 0,#000 6%,#000 86%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) calc(var(--p)*1),#000 calc(var(--p)*2),#000 calc(100% - var(--p)*2),rgba(0,0,0,.5) calc(100% - var(--p)*1),transparent 100%),linear-gradient(180deg,transparent 0,#000 6%,#000 86%,transparent 100%);
   -webkit-mask-composite:source-in;mask-composite:intersect}
 .ds-marco::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(180deg,transparent,rgba(14,20,24,.62) 62%)}
 /* Un poco más alta que el marco: los carteles de abajo de las portadas quedan fuera. Más ancha, para que pueda correrse */
@@ -44,13 +44,13 @@ body .header.header{background:rgba(53,79,92,.95)!important}
 .ds-datos{position:absolute;left:2px;right:2px;bottom:12px;display:grid;gap:5px;text-shadow:0 1px 3px rgba(10,16,20,.55),0 2px 18px rgba(10,16,20,.6)}
 .ds-fl{position:absolute;z-index:3;top:42%;width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;padding:0 0 4px;color:#fff;font-size:27px;line-height:1;cursor:pointer;background:var(--vn-fondo);-webkit-backdrop-filter:var(--vn-filtro);backdrop-filter:var(--vn-filtro);box-shadow:var(--vn-borde)}
 .ds-fl[hidden]{display:none}.ds-fl[data-ds="-1"]{left:10px}.ds-fl[data-ds="1"]{right:10px}
-@media(min-width:761px){.ds-caja{--p:64px}.ds-tira{padding:0 max(64px,calc((100vw - 1192px)/2))}.ds{flex-basis:410px}.ds-datos,.ds-op{left:14px}.ds-datos{right:14px}.ds-fl[data-ds="-1"]{left:24px}.ds-fl[data-ds="1"]{right:24px}}
+@media(min-width:761px){.ds-caja{--p:30px}.ds-tira{padding:0 max(64px,calc((100vw - 1192px)/2))}.ds{flex-basis:410px}.ds-datos,.ds-op{left:14px}.ds-datos{right:14px}.ds-fl[data-ds="-1"]{left:24px}.ds-fl[data-ds="1"]{right:24px}}
 .ds-datos strong{font-size:23px;line-height:1.15;letter-spacing:-.015em}
 .ds-donde{display:flex;align-items:center;gap:5px;font-size:15px;color:#e3eef2}
 .ds-donde svg{flex:none;color:#ff9a70}
 .ds-precio{display:flex;flex-wrap:wrap;gap:0 18px;font-size:26px;line-height:1.25;letter-spacing:-.02em}
 .ds-precio b{font-weight:850}.ds-precio b+b{font-size:18px;align-self:end}
-.ds-pie{display:grid;justify-items:center;gap:18px;padding-top:10px}
+.ds-pie{display:grid;justify-items:center;gap:14px;padding-top:8px}
 .ds-puntos{display:flex;gap:7px}.ds-puntos i{width:7px;height:7px;border-radius:9px;background:rgba(255,255,255,.4);transition:width .3s,background .3s}.ds-puntos i.on{width:24px;background:#fff}
 .ds-todas{min-height:48px;padding:0 24px;border:0;border-radius:999px;background:rgba(255,255,255,.16);box-shadow:var(--lg-edge);color:#fff;font-weight:750;font-size:16px;cursor:pointer}
 
@@ -65,15 +65,15 @@ body:has(.vitrina) .pc-gtitle.pc-gtitle{color:#fff!important;background:rgba(38,
 body:has(.vitrina) .alert-box{background:rgba(255,255,255,.93)!important}
 
 /* Propietarios y tasación */
-.ow{position:relative;padding:34px 16px 40px;background:#354f5c;color:#fff;scroll-margin-top:84px}
-.ow-in{max-width:1192px;margin:0 auto;display:grid;gap:22px}
-.ow-txt h2{margin:0;font-size:clamp(30px,8vw,46px);line-height:1.04;letter-spacing:-.03em;color:#fff}
-.ow-txt p{margin:10px 0 0;font-size:16.500px;line-height:1.45;color:#dbe8ed;max-width:38ch}
-.ow-pasos{min-height:330px;scroll-margin-top:100px}
-.ow-pasos h3{margin:18px 0 14px;font-size:21px;letter-spacing:-.01em;color:#fff;outline:0}
+.ow{position:relative;padding:22px 16px 22px;background:#354f5c;color:#fff;scroll-margin-top:84px}
+.ow-in{max-width:1192px;margin:0 auto;display:grid;gap:14px}
+.ow-txt h2{margin:0;font-size:clamp(25px,6.6vw,38px);line-height:1.08;letter-spacing:-.03em;color:#fff}
+.ow-txt p{margin:6px 0 0;font-size:15.500px;line-height:1.4;color:#dbe8ed;max-width:38ch}
+.ow-pasos{scroll-margin-top:100px}
+.ow-pasos h3{margin:13px 0 11px;font-size:18.500px;line-height:1.25;letter-spacing:-.01em;color:#fff;outline:0}
 .ow-av{height:4px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}.ow-av i{display:block;height:100%;border-radius:9px;background:#fff;transform-origin:left;transition:transform .4s}
 .ow-ops{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ow-ops button{min-height:62px;padding:10px 14px;border:0;border-radius:19px;background:rgba(255,255,255,.15);box-shadow:var(--lg-edge);color:#fff;font-size:16.500px;font-weight:750;line-height:1.2;cursor:pointer;transition:transform .12s,background .2s}
+.ow-ops button{min-height:54px;padding:8px 12px;border:0;border-radius:19px;background:rgba(255,255,255,.15);box-shadow:var(--lg-edge);color:#fff;font-size:16.500px;font-weight:750;line-height:1.2;cursor:pointer;transition:transform .12s,background .2s}
 .ow-ops button:active{transform:scale(.96);background:rgba(255,255,255,.34)}
 @media(hover:hover){.ow-ops button:hover{background:rgba(255,255,255,.26)}}
 .ow-tipo{grid-template-columns:repeat(3,1fr)}.ow-tipo button{display:grid;justify-items:center;gap:5px;font-size:14px;padding:12px 4px}.ow-tipo img{height:46px;width:auto}
@@ -84,20 +84,43 @@ body:has(.vitrina) .alert-box{background:rgba(255,255,255,.93)!important}
 .ow-dejar{margin-top:8px}.ow-dejar summary{min-height:44px;display:flex;align-items:center;justify-content:center;list-style:none;text-decoration:underline;text-underline-offset:4px;cursor:pointer;font-weight:650}.ow-dejar summary::-webkit-details-marker{display:none}
 .ow-dejar form{display:grid;gap:9px}.ow-dejar input{min-height:50px;border:0;border-radius:14px;padding:0 15px;font-size:16px;color:#12303d;background:#fff}
 .ow-dejar button{min-height:50px;border:0;border-radius:14px;background:#fff;color:#143F53;font-weight:800;font-size:16px}.ow-dejar p{margin:0;font-weight:650;text-align:center}
-@media(min-width:900px){.ow{padding-block:70px}.ow-in{grid-template-columns:1fr 1.150fr;gap:70px;align-items:center}}
+@media(min-width:900px){.ow{padding-block:36px}.ow-in{grid-template-columns:1fr 1.150fr;gap:70px;align-items:center}}
 
-/* Contacto, nosotros y pie: sin cajas */
-body:has(.vitrina) .contact-wrap{background:transparent!important;padding:20px 16px!important}
-body:has(.vitrina) .contact{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;color:#fff!important;max-width:1192px}
-body:has(.vitrina) .contact h2,body:has(.vitrina) .contact p{color:#fff!important}
-body:has(.vitrina) .contact-box{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
-body:has(.vitrina) .contact-row{background:transparent!important;border:0!important;border-top:1px solid rgba(255,255,255,.22)!important;border-radius:0!important;box-shadow:none!important;color:#fff!important}
-body:has(.vitrina) .contact-row *{color:#fff!important}
-body:has(.vitrina) .about{background:transparent!important;color:#e6f0f3!important;border:0!important;box-shadow:none!important}
-body:has(.vitrina) .about h2,body:has(.vitrina) .about p{color:#fff!important}
+/* Contacto, nosotros y pie: sin cajas y compactos. WhatsApp en un renglón y las cuatro redes juntas en otro */
+body:has(.vitrina) .contact-wrap{background:transparent!important;padding:22px 16px 0!important}
+body:has(.vitrina) .contact{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;color:#fff!important;max-width:1192px;gap:14px}
+body:has(.vitrina) :is(.contact,.about) h2{margin:0 0 5px;font-size:clamp(18px,5.200vw,24px);line-height:1.2;letter-spacing:-.02em;color:#fff!important;text-align:left}
+body:has(.vitrina) :is(.contact,.about) p{margin:0;max-width:62ch;font-size:15.500px;line-height:1.45;color:#e6f0f3!important;text-align:left}
+body:has(.vitrina) .contact-box{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
+body:has(.vitrina) .contact-row{display:grid;justify-items:center;gap:5px;padding:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important}
+body:has(.vitrina) .contact-row :is(small,strong,.social-arrow){margin:0;color:#fff!important}
+body:has(.vitrina) .contact-row small{font-size:13px;font-weight:650}
+body:has(.vitrina) .contact-row:not(:first-child) :is(strong,.social-arrow){display:none}
+body:has(.vitrina) .contact-row .social-icon{width:46px!important;height:46px!important;flex:none!important;border-radius:12px!important}
+body:has(.vitrina) .contact-row .social-app-icon{border-radius:12px!important}
+body:has(.vitrina) .contact-row:is(:nth-child(4),:nth-child(5)) .social-icon{padding:5px}
+body:has(.vitrina) .contact-row:first-child{grid-column:1/-1;grid-template-columns:auto 1fr auto;justify-items:start;align-items:center;gap:12px;padding:7px 14px 7px 8px;border-radius:17px!important;background:var(--vn-fondo)!important;box-shadow:var(--vn-borde)!important}
+body:has(.vitrina) .contact-row:first-child .social-icon{width:40px!important;height:40px!important}
+body:has(.vitrina) .contact-row:first-child strong{font-size:18px}
+body:has(.vitrina) .about{max-width:1224px;padding:22px 16px 4px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+@media(min-width:900px){body:has(.vitrina) .contact{grid-template-columns:1fr 1.150fr;gap:70px}body:has(.vitrina) .contact-wrap{padding-top:32px!important}}
+
+/* Encabezado en el celular: marca centrada, con lugar propio a cada lado, y letra que se achica en pantallas angostas */
+@media(max-width:760px){
+  body .header.header{grid-template-columns:44px minmax(0,1fr) 44px!important;padding:0 8px!important}
+  .header .menu-btn{width:44px;height:44px}.header .menu-btn::after{display:none}
+  .header .brand{justify-self:center!important;justify-content:center!important;padding:0!important;width:auto}
+  .header .brand-wrap{gap:clamp(7px,2.300vw,11px)!important}
+  .header .brand-badge{width:clamp(44px,13.500vw,54px)!important;height:clamp(44px,13.500vw,54px)!important;flex:none!important;border-radius:clamp(12px,3.900vw,16px)}
+  .header .brand-icon{height:clamp(33px,10.300vw,41px)!important}
+  .header .brand-copy{flex:none!important}
+  .header .brand-text{align-items:flex-start;gap:clamp(3px,1vw,4px)}
+  .header .brand-name{font-size:clamp(12px,4.200vw,17px)!important;letter-spacing:.05em!important}
+  .header .brand-tagline{align-items:flex-start;gap:clamp(2px,.9vw,4px);font-size:clamp(7px,2.250vw,9.200px);letter-spacing:.07em}
+}
 body:has(.vitrina) .footer,.property-page .footer{background:transparent!important;color:#cfe0e6!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
-@media(max-width:760px){body:has(.vitrina) .contact>div:first-child,body:has(.vitrina) .about{padding-right:58px!important}}
+@media(max-width:760px){body:has(.vitrina) .footer{padding:12px 80px 16px 16px!important;text-align:left}body:has(.vitrina) .about{padding-right:76px!important}}
 
 /* Ficha: todo sobre el mismo fondo, sin paneles; separan el aire y unas líneas finas */
 .property-page{color:#fff}
