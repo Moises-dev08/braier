@@ -208,3 +208,7 @@ html .property-page .detail-panel.detail-panel,html .property-page .detail-card.
 .hx.hx{--vn-fondo:rgba(9,11,13,.5);--vn-filtro:blur(14px) saturate(110%) brightness(.6);--vn-borde:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.1),0 6px 16px rgba(0,0,0,.24)}
 .hx .hx-op.active,.hx .hx-cat.active,.hx .hx-filt.active,.hx .hx-filt.has-active{color:#1b2024!important}.hx .hx-go{background:#1b2024}
 .pc-title{-webkit-line-clamp:3!important}
+/* Ficha: íconos de línea y pin más grande */
+.property-page .dx-icons li span{display:grid;color:#cfdade}.property-page .dx-icons li{gap:8px!important}
+.property-page .detail-location{font-size:18px!important;font-weight:600;gap:7px}.property-page .detail-location .ubi-pin{width:25px;height:25px}
+.map-chip{font-size:14.5px}.map-chip .ubi-pin{width:20px;height:20px}

@@ -21,6 +21,16 @@ function paragraphs(text){
 // Descripción ordenada: un texto corto arriba y las secciones del CRM (CARACTERÍSTICAS, AMENITIES, CONDICIONES…) como listas plegables.
 const IS_HEAD=t=>/^[A-ZÁÉÍÓÚÑÜ0-9 ,.:/()&+-]{5,}$/.test(t)&&/[A-ZÁÉÍÓÚÑ]{3}/.test(t);
 const BULLET=/^[•\-–]\s*/;
+// Íconos de línea fina, todos del mismo trazo.
+const ic=d=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const IC={
+  cama:ic('<path d="M3 19v-6.500a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2V19M3 16.500h18M5.500 10.500V7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v3.500M9 10.500V9.500a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/>'),
+  bano:ic('<path d="M3 12.500h18v1.500a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM7 19l-.8 2M17 19l.8 2M6 12.500V6a2.200 2.200 0 0 1 4.300-.700"/>'),
+  m2:ic('<path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/>'),
+  auto:ic('<path d="M4 16.500v-3.800a2 2 0 0 1 1.200-1.800L6 10.500l1.500-3.700A2 2 0 0 1 9.400 5.500h5.200a2 2 0 0 1 1.900 1.300l1.500 3.700.8.400a2 2 0 0 1 1.200 1.800v3.800zM6 10.500h12M5.500 16.500v2M18.500 16.500v2M7.500 13.500h1M15.500 13.500h1"/>'),
+  mascota:ic('<path d="M12 12.500c-2.500 0-5 2.600-5 4.800 0 1.500 1.200 2.200 2.500 2.200 1 0 1.600-.5 2.500-.5s1.500.5 2.500.5c1.300 0 2.500-.7 2.500-2.200 0-2.200-2.500-4.800-5-4.800z"/><ellipse cx="9" cy="6.500" rx="1.500" ry="2"/><ellipse cx="15" cy="6.500" rx="1.500" ry="2"/><ellipse cx="5" cy="11" rx="1.400" ry="1.800"/><ellipse cx="19" cy="11" rx="1.400" ry="1.800"/>'),
+  anos:ic('<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v3.500M15.500 3.500v3.500"/>'),
+};
 const EMOJI=/^(\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
 const niceHead=t=>{t=t.replace(/:$/,"").trim().toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1);};
 function structured(text, features){
@@ -41,7 +51,7 @@ function structured(text, features){
   });
   if(features&&features.length){const items=features.map(String);const sec=secs.find(x=>/caracter/i.test(x.title));
     if(sec){sec.parts.push({sub:"",items});sec.n+=items.length;} else secs.unshift({title:"Características",parts:[{sub:"",items}],n:items.length});}
-  const item=t=>{const m=t.match(EMOJI);return '<li><span class="dx-ic" aria-hidden="true">'+(m?m[1]:'<svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')+'</span><span>'+esc(m?t.slice(m[0].length):t)+'</span></li>';};
+  const item=t=>{const m=t.match(EMOJI);return '<li><span class="dx-ic" aria-hidden="true">'+('<svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')+'</span><span>'+esc(m?t.slice(m[0].length):t)+'</span></li>';};
   const introHtml=intro.map(ls=>'<p>'+ls.map(esc).join("<br>")+'</p>').join("");
   const secsHtml=secs.filter(x=>x.parts.length).map((x,i)=>'<details class="dx-sec"'+(i===0?' open':'')+'><summary><span class="dx-sec-t">'+esc(x.title)+'</span>'+(x.n?'<span class="dx-sec-n">'+x.n+'</span>':'')+'<svg class="dx-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="dx-sec-b">'
     +x.parts.map(pt=>pt.items?(pt.sub?'<h3 class="dx-sub">'+esc(pt.sub)+'</h3>':'')+'<ul class="dx-items">'+pt.items.map(item).join("")+'</ul>':'<p>'+pt.p.map(esc).join("<br>")+'</p>').join("")
@@ -95,12 +105,12 @@ function render(l, all){
   // Mascotas y contrato son datos del alquiler: no van en la ficha de una venta.
   const alquila=l.offers.some(o=>o.op!=="Venta");
   const facts=[];
-  if(l.facts.dorm&&l.type!=="Locales")facts.push(["🛏️",l.facts.dorm+" dorm."]);
-  if(l.facts.banos)facts.push(["🛁",l.facts.banos+" baño"+(l.facts.banos>1?"s":"")]);
-  if(l.facts.m2)facts.push(["📐",l.facts.m2+" m²"]);
-  if(l.facts.cochera)facts.push(["🚗","Cochera"]);
-  if(alquila&&petsText(l.facts.mascotas))facts.push(["🐾",petsText(l.facts.mascotas)]);
-  if(ageText(l.facts.antiguedad))facts.push(["🏗️",ageText(l.facts.antiguedad)]);
+  if(l.facts.dorm&&l.type!=="Locales")facts.push([IC.cama,l.facts.dorm+" dorm."]);
+  if(l.facts.banos)facts.push([IC.bano,l.facts.banos+" baño"+(l.facts.banos>1?"s":"")]);
+  if(l.facts.m2)facts.push([IC.m2,l.facts.m2+" m²"]);
+  if(l.facts.cochera)facts.push([IC.auto,"Cochera"]);
+  if(alquila&&petsText(l.facts.mascotas))facts.push([IC.mascota,petsText(l.facts.mascotas)]);
+  if(ageText(l.facts.antiguedad))facts.push([IC.anos,ageText(l.facts.antiguedad)]);
   // El barrio ya va en el título y la calle debajo: no se repite acá.
   const flags=listingBadges(l);
   const gallery=images.length
@@ -115,7 +125,7 @@ function render(l, all){
   const sims=similar(all,l);
   const desc2=structured(l.description,l.features);
   const where=whereOf(l), place=placeOf(l);
-  const pin='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+  const pin='<svg class="ubi-pin" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
   const waIcon='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
   const shareIcon='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const mapsLink="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(mapQuery);
@@ -131,7 +141,7 @@ function render(l, all){
           +(desc2.secsHtml?'<div class="dx-secs">'+desc2.secsHtml+'</div>':'')
         +'</section>'
         +(cuenta?'<section class="detail-card dx-cuenta"><h2>Cuánto es por mes</h2><dl><div><dt>Alquiler</dt><dd>'+plata(cuenta.alquiler)+'</dd></div><div><dt>Expensas</dt><dd>aprox. '+plata(cuenta.expensas)+'</dd></div><div class="tot"><dt>Total</dt><dd>aprox. '+plata(cuenta.alquiler+cuenta.expensas)+'</dd></div></dl></section>':'')
-        +'<section class="detail-card detail-map"><h2>Ubicación</h2><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z='+mapZoom+'&hl=es&output=embed"></iframe>'
+        +'<section class="detail-card detail-map"><h2>Ubicación</h2><div class="map-frame"><iframe title="Mapa de la zona" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(mapQuery)+'&z='+mapZoom+'&t=h&hl=es&output=embed"></iframe>'
           +(where?'<div class="map-chip">'+pin+'<span>'+(place.startsWith(where)?'<strong>'+esc(place)+'</strong>':'<strong>'+esc(where)+'</strong>'+(place?' · '+esc(place):''))+'</span></div>':'')
           +'<a class="map-open" href="'+mapsLink+'" target="_blank" rel="noopener">Abrir en Maps ↗</a></div>'
           +'<small>Ubicación aproximada. Te pasamos la dirección exacta por WhatsApp.</small></section>'
