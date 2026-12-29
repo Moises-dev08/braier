@@ -1542,14 +1542,15 @@ html.lg-distort :is(.header,.side-social,.hx-ops,.hx-search,.hx-cat,.hx-filt,.pc
 .chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.30);background:rgba(255,255,255,.10);color:#eef6f7;font:inherit;font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,transform .1s}
 .chip:active{transform:scale(.97)}
 .chip.on{background:#f4f9f9;color:#143a47;border-color:#f4f9f9;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.cur-toggle{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);margin:0 0 10px}
-.cur-toggle button{min-height:38px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:#dbe8ea;font:inherit;font-size:14px;font-weight:720;cursor:pointer}
-.cur-toggle button.on{background:#f4f9f9;color:#143a47}
+.pr-grupo+.pr-grupo{margin-top:12px}
+.pr-grupo small{display:block;margin:0 3px 6px;font-size:13px;font-weight:650;color:#dbe8ea}
+.field-price[hidden]{display:none!important}
 @media (max-width:640px){
   #dormChips{display:grid;grid-template-columns:1.9fr 1fr 1fr 1fr 1fr;gap:6px}
   #dormChips .chip{padding:0 4px;font-size:14px}
-  #priceChips{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-  #priceChips .chip{padding:0 6px;font-size:13.5px;line-height:1.15;text-align:center;min-height:52px}
+  #priceChips .chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #priceChips .chip{padding:0 6px;font-size:13.5px;line-height:1.15;text-align:center;min-height:46px}
+  #priceChips .chip:last-child:nth-child(odd){grid-column:1/-1}
 }
 
 /* ---- Alquilada / Vendida / Reservada: sello bien visible ---- */

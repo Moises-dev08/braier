@@ -18,7 +18,7 @@ export const ZONA_GRUPOS = {
   Centro: ["Centro","General Paz","Güemes","Nueva Córdoba","Cofico","Alta Córdoba"],
   Sur: ["Manantiales","Docta","Zona Sur / Quintas de los Nores","O'Higgins"],
 };
-// Solo para ordenar por precio cuando se mezclan pesos y dólares (no se muestra en ningún lado).
+// Solo para ordenar y para ubicar en los rangos de precio cuando se mezclan pesos y dólares (no se muestra en ningún lado).
 // Arranca en un valor de respaldo y se actualiza con la cotización del día (dólar blue, venta).
 let usdToArs = 1400;
 export async function loadUsdRate(){

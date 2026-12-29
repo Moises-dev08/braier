@@ -20,13 +20,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){setMenu(false)}});
 // ---------- Estado del buscador (se refleja en el link para poder compartirlo) ----------
 const OP_SLUG={venta:"Venta",alquiler:"Alquiler",temporario:"Temporal"};
 const SLUG_OP={Venta:"venta",Alquiler:"alquiler",Temporal:"temporario"};
-const state={op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",curSet:false,sort:"destacadas",view:"list",all:false};
+const state={op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",sort:"destacadas",view:"list",all:false};
 (function readUrl(){
   const p=new URLSearchParams(location.search);
   state.op=OP_SLUG[norm(p.get("op"))]||"Todas";
   const t=TYPE_ORDER.find(x=>norm(x)===norm(p.get("tipo")));state.type=t||"";
   state.q=p.get("q")||""; state.zona=p.get("zona")||""; state.dorm=Number(p.get("dorm"))||0;
-  state.max=p.get("max")||""; state.min=p.get("min")||""; state.curSet=!!p.get("moneda"); state.cur=p.get("moneda")==="USD"?"USD":"ARS"; state.sort=p.get("orden")||"destacadas"; state.view=p.get("vista")==="mapa"?"map":"list";
+  state.max=p.get("max")||""; state.min=p.get("min")||""; state.cur=p.get("moneda")==="USD"?"USD":"ARS"; state.sort=p.get("orden")||"destacadas"; state.view=p.get("vista")==="mapa"?"map":"list";
   // Sin nada elegido se ven las destacadas; "todas" muestra el catálogo completo.
   state.all=norm(p.get("tipo"))==="todas"||location.hash==="#destacadas";
 })();
@@ -46,18 +46,39 @@ function writeUrl(){
 }
 
 const el=id=>document.getElementById(id);
-const typeSelect=el("typeSelect"), qInput=el("searchText"), zonaSelect=el("zonaSelect"), dormChips=el("dormChips"), priceChips=el("priceChips"), curToggle=el("curToggle"),
+const typeSelect=el("typeSelect"), qInput=el("searchText"), zonaSelect=el("zonaSelect"), dormChips=el("dormChips"), priceChips=el("priceChips"), priceField=el("priceField"),
       sortSelect=el("sortSelect"), cards=el("cards"),
       resultBar=el("resultBar"), emptyState=el("emptyState"), rentedBox=el("rentedBox"), viewToggle=el("viewToggle"), mapWrap=el("mapWrap");
 let listings=[], loaded=false;
 
-// Precios para tocar (sin escribir). Cambian según la moneda y la operación.
+// Precios para tocar (sin escribir). Alquiler en pesos por mes, venta en dólares. En "Todas" se muestran
+// los dos grupos y al tocar uno se elige también la operación. Temporario se cobra por noche: no lleva rangos.
 const fmtN=n=>Number(n).toLocaleString("es-AR");
-function priceBands(){
-  const usd=state.cur==="USD", venta=state.op==="Venta"||(state.op==="Todas"&&usd);
-  const cuts=usd?(venta?[60000,120000,200000]:[500,1000]):(venta?[50000000,100000000]:[500000,1000000]);
-  const sym=usd?"USD ":"$";
-  return [...cuts.map(c=>({max:String(c),t:"Hasta "+sym+fmtN(c)})),{min:String(cuts[cuts.length-1]),t:"Más de "+sym+fmtN(cuts[cuts.length-1])}];
+const RANGOS={
+  Alquiler:{titulo:"Alquiler por mes",cur:"ARS",cortes:[500000,1000000]},
+  Venta:{titulo:"Venta",cur:"USD",cortes:[50000,100000,200000]},
+};
+const plata=(n,cur)=>cur==="USD"?"USD "+fmtN(n):Number(n)===1000000?"$1\u00a0millón":"$"+fmtN(n);
+function rangoTxt(min,max,cur){
+  if(min&&max) return "De "+plata(min,cur)+" a "+plata(max,cur).replace("USD ","");
+  return max?"Hasta "+plata(max,cur):"Más de "+plata(min,cur);
+}
+function priceBands(op){
+  const {cur,cortes}=RANGOS[op];
+  return [...cortes.map((c,i)=>({min:i?String(cortes[i-1]):"",max:String(c)})),{min:String(cortes[cortes.length-1]),max:""}]
+    .map(b=>({...b,op,cur,t:rangoTxt(b.min,b.max,cur)}));
+}
+const mismoRango=b=>b.min===state.min&&b.max===state.max&&b.cur===state.cur&&b.op===state.op;
+function priceHtml(){
+  const ops=state.op==="Todas"?["Alquiler","Venta"]:[state.op];
+  return ops.map(op=>'<div class="pr-grupo"><small>'+RANGOS[op].titulo+'</small><div class="chips">'+priceBands(op).map(b=>{const on=mismoRango(b);
+    return '<button type="button" class="chip'+(on?" on":"")+'" aria-pressed="'+on+'" data-p-op="'+b.op+'" data-cur="'+b.cur+'" data-min="'+b.min+'" data-max="'+b.max+'">'+b.t+'</button>';}).join("")+'</div></div>').join("");
+}
+// Un alquiler en dólares se ubica en los rangos en pesos con la cotización del día.
+function montoEn(o,cur){
+  if(!o||o.amount==null) return null;
+  if(o.currency===cur) return o.amount;
+  return cur==="ARS"&&o.op==="Alquiler"?sortValue(o):null;
 }
 function syncControls(){
   const opsBox=document.querySelector(".hx-ops"); if(opsBox) opsBox.dataset.sel=state.op;
@@ -69,8 +90,7 @@ function syncControls(){
   typeSelect.value=state.type; qInput.value=state.q;
   sortSelect.value=state.sort;
   dormChips.querySelectorAll(".chip").forEach(c=>{const on=Number(c.dataset.dorm)===(state.dorm||0);c.classList.toggle("on",on);c.setAttribute("aria-pressed",on?"true":"false")});
-  curToggle.querySelectorAll("button").forEach(b=>{const on=b.dataset.cur===state.cur;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
-  const bands=priceBands(); priceChips.innerHTML=bands.map(b=>'<button type="button" class="chip'+((b.max||"")===state.max&&(b.min||"")===state.min?' on':'')+'" data-min="'+(b.min||"")+'" data-max="'+(b.max||"")+'">'+b.t+'</button>').join("");
+  priceField.hidden=!RANGOS[state.op]&&state.op!=="Todas"; priceChips.innerHTML=priceField.hidden?"":priceHtml();
   if(zonaSelect.querySelector('option[value="'+CSS.escape(state.zona)+'"]'))zonaSelect.value=state.zona;
   const fx=!!(state.zona||state.dorm||state.max||state.min||state.sort!=="destacadas");
   el("moreFilters").classList.toggle("has-active",fx); el("moreFiltersBtn").classList.toggle("has-active",fx);
@@ -94,7 +114,7 @@ function matches(l, ignoreAvailability){
   if(state.max||state.min){
     const max=state.max?Number(state.max):Infinity, min=state.min?Number(state.min):-1;
     const pool=state.op==="Todas"?l.offers.filter(o=>o.available):[offer];
-    if(!pool.some(o=>o&&o.amount!=null&&o.currency===state.cur&&o.amount<=max&&o.amount>min)) return false;
+    if(!pool.some(o=>{const v=montoEn(o,state.cur);return v!=null&&v<=max&&v>min;})) return false;
   }
   if(ignoreAvailability) return true;
   return state.op==="Todas"?l.available:!!(offer&&offer.available);
@@ -161,8 +181,7 @@ function groupHtml(type, rows){
 function render(){
   if(!loaded) return;
   // Las Casas "de entrada" se sueltan apenas la persona busca o elige otra cosa: ahí se muestran todos los tipos.
-  // Moneda sugerida: en venta, dólares; en alquiler, pesos (hasta que la persona elija otra).
-  if(!state.curSet&&!state.max&&!state.min) state.cur=(state.op==="Venta")?"USD":"ARS";
+  if(!state.max&&!state.min) state.cur=(state.op==="Venta")?"USD":"ARS";
   let visible=sortList(listings.filter(l=>matches(l,false)));
   if(state.op==="Todas") visible=mergeOps(visible);
   const home=isHome(); el("destacadas").hidden=home; el("vitrina").hidden=!home;
@@ -175,7 +194,7 @@ function render(){
   const label=visible.length===1?"1 propiedad":visible.length+" propiedades";
   cards.innerHTML=visible.length?'<div class="pc-list">'+body+'</div>':"";
   emptyState.hidden=visible.length!==0;
-  const active=[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max?"hasta "+(state.cur==="USD"?"USD ":"$")+fmtN(state.max):state.min?"más de "+(state.cur==="USD"?"USD ":"$")+fmtN(state.min):"",state.q?"“"+state.q+"”":""].filter(Boolean);
+  const active=[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max||state.min?rangoTxt(state.min,state.max,state.cur).replace(/^./,c=>c.toLowerCase()):"",state.q?"“"+state.q+"”":""].filter(Boolean);
   // Sin filtros no hace falta la línea de total: cada grupo muestra su cantidad (ahorra espacio arriba).
   resultBar.innerHTML=(active.length||sorted)?'<span><strong>'+label+'</strong>'+(active.length?' · '+esc(active.join(" · ")):'')+'</span>'+(active.length?'<button type="button" data-show-all="bar">Limpiar filtros</button>':''):'';
   renderAlert(active);
@@ -252,9 +271,10 @@ function renderAlert(active){
 // ---------- Eventos del buscador ----------
 document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;state.view=b.dataset.view==="map"?"map":"list";render();if(state.view==="map")viewToggle.scrollIntoView({behavior:"smooth",block:"start"});});
 function toCatalog(){el("destacadas").scrollIntoView({behavior:"smooth"});}
-function setOp(op){state.op=(op&&op!=="Todas"&&state.op===op)?"Todas":(op||"Todas");render();}
+// Al cambiar de operación se suelta el precio: los rangos de alquiler y de venta no son los mismos.
+function setOp(op,fijo){const nueva=(!fijo&&op!=="Todas"&&state.op===op)?"Todas":(op||"Todas");if(nueva!==state.op){state.min="";state.max="";}state.op=nueva;render();}
 document.querySelectorAll("[data-op]").forEach(b=>b.addEventListener("click",()=>setOp(b.dataset.op)));
-document.querySelectorAll("[data-set-op]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();state.op=b.dataset.setOp;render();setMenu(false);toCatalog();}));
+document.querySelectorAll("[data-set-op]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();setOp(b.dataset.setOp,true);setMenu(false);toCatalog();}));
 document.querySelectorAll(".hx-cat").forEach(c=>c.addEventListener("click",()=>{state.type=c.dataset.type;state.all=!state.type;render();}));
 typeSelect.addEventListener("change",()=>{state.type=typeSelect.value;render();});
 let qTimer=null;
@@ -262,15 +282,15 @@ qInput.addEventListener("input",()=>{clearTimeout(qTimer);qTimer=setTimeout(()=>
 qInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();state.q=qInput.value.trim();render();toCatalog();qInput.blur();}});
 zonaSelect.addEventListener("change",()=>{state.zona=zonaSelect.value;render();});
 dormChips.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const d=Number(c.dataset.dorm)||0;state.dorm=(state.dorm===d)?0:d;render();});
-priceChips.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const same=(c.dataset.max||"")===state.max&&(c.dataset.min||"")===state.min;state.max=same?"":(c.dataset.max||"");state.min=same?"":(c.dataset.min||"");render();});
-curToggle.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.cur=b.dataset.cur;state.curSet=true;state.max="";state.min="";render();});
+priceChips.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const d=c.dataset, same=c.classList.contains("on");
+  state.op=d.pOp;state.cur=d.cur;state.min=same?"":d.min;state.max=same?"":d.max;render();});
 sortSelect.addEventListener("change",()=>{state.sort=sortSelect.value;render();});
 el("searchBtn").addEventListener("click",()=>{state.q=qInput.value.trim();render();toCatalog();});
 el("moreFiltersBtn").addEventListener("click",()=>{const box=el("moreFilters");const open=!box.classList.contains("open");box.classList.toggle("open",open);el("moreFiltersBtn").setAttribute("aria-expanded",open?"true":"false");el("moreFiltersBtn").classList.toggle("active",open);});
 // Redes al costado: aparecen (con vidrio) cuando la fila de redes de arriba ya no se ve.
 (()=>{const side=el("sideSocial"), top=document.querySelector(".top-social"); if(!side||!top||!("IntersectionObserver" in window)) return;
   new IntersectionObserver(([en])=>{const on=!en.isIntersecting&&en.boundingClientRect.top<0;side.classList.toggle("on",on);side.querySelectorAll("a").forEach(a=>a.tabIndex=on?0:-1);}).observe(top);})();
-function resetCatalog(all){Object.assign(state,{all:!!all,op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",curSet:false,sort:"destacadas",view:"list"});render();}
+function resetCatalog(all){Object.assign(state,{all:!!all,op:"Todas",type:"",q:"",zona:"",dorm:0,min:"",max:"",cur:"ARS",sort:"destacadas",view:"list"});render();}
 // "Limpiar filtros" vuelve a la portada con las destacadas; los demás botones muestran todo.
 document.addEventListener("click",e=>{const b=e.target.closest("[data-show-all]");if(!b)return;if(b.tagName==="A")e.preventDefault();resetCatalog(b.dataset.showAll!=="bar");setMenu(false);if(b.dataset.showAll!=="bar")toCatalog();});
 
