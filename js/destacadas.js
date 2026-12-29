@@ -1,11 +1,11 @@
 // Propiedades destacadas de la portada: se deslizan al costado y el fondo toma los colores de la que está al frente.
-import {esc, OP_LABEL, cardTitle, whereOf, placeOf, propertyUrl, thumb} from "./catalog-core.js";
-import {ambiente} from "./ambiente.js";
+import {esc, OP_LABEL, cardTitle, whereOf, placeOf, propertyUrl, porRealce, thumb} from "./catalog-core.js";
+import {ambiente, fotoFondo} from "./ambiente.js";
 const MAX=8, POR_TIPO=3;
 
-// Disponibles y con foto, en el orden de la web, sin repetir la misma propiedad: casa, departamento, casa, departamento… y después el resto.
+// Disponibles y con foto, primero lo más llamativo, sin repetir la misma propiedad: casa, departamento, casa, departamento… y después el resto.
 export function elegirDestacadas(lista){
-  const con=lista.filter(l=>l.available&&l.images.length), de=t=>con.filter(l=>l.type===t).slice(0,POR_TIPO);
+  const con=porRealce(lista.filter(l=>l.available&&l.images.length)), de=t=>con.filter(l=>l.type===t).slice(0,POR_TIPO);
   const casas=de("Casas"), deptos=de("Departamentos"), out=[];
   for(let i=0;i<POR_TIPO;i++) out.push(casas[i],deptos[i]);
   return [...out,...de("Terrenos").slice(0,1),...de("Locales").slice(0,1),...de("Galpones").slice(0,1)].filter(Boolean).slice(0,MAX);
@@ -29,7 +29,8 @@ export function pintarDestacadas(sec, lista, total){
   const mirar=()=>{pide=false; if(!tira.clientWidth) return;
     // En la compu entran varias: en las puntas manda la primera o la última.
     const fin=tira.scrollWidth-tira.clientWidth, k=tira.scrollLeft<8?0:tira.scrollLeft>fin-8?items.length-1:centro();
-    if(k===cual) return; cual=k; puntos.forEach((p,i)=>p.classList.toggle("on",i===k)); items.forEach((x,i)=>x.classList.toggle("on",i===k)); ambiente(L[k].images[0].url);};
+    if(k===cual) return; cual=k; puntos.forEach((p,i)=>p.classList.toggle("on",i===k)); items.forEach((x,i)=>x.classList.toggle("on",i===k)); ambiente(fotoFondo(L[k]),true);};
+  sec.fondo=()=>{cual=-1;mirar();};
   tira.addEventListener("scroll",()=>{if(!pide){pide=true;requestAnimationFrame(mirar);}},{passive:true});
   sec.querySelectorAll("[data-ds]").forEach(b=>b.addEventListener("click",()=>{const k=Math.max(0,Math.min(items.length-1,cual+Number(b.dataset.ds)));tira.scrollTo({left:items[k].offsetLeft-(tira.clientWidth-items[k].clientWidth)/2,behavior:"smooth"});}));
   mirar();

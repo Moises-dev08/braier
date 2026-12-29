@@ -4,7 +4,7 @@ import {SUPABASE_URL, SUPABASE_KEY} from "./config.js";
 
 export const WHATSAPP = "543517191888";
 export const PHONE_LABEL = "+54 351 719 1888";
-export const TYPE_ORDER = ["Departamentos","Casas","Locales","Terrenos","Galpones","Predios"];
+export const TYPE_ORDER = ["Casas","Departamentos","Locales","Terrenos","Galpones","Predios"];
 export const OPS = ["Venta","Alquiler","Temporal"];
 export const OP_LABEL = {Venta:"Venta", Alquiler:"Alquiler", Temporal:"Temporario"};
 export const TYPE_ICON = {Casas:"cat-casas",Departamentos:"cat-departamentos",Locales:"cat-locales",Terrenos:"cat-terrenos",Galpones:"cat-galpones",Predios:"cat-predios"};
@@ -66,6 +66,16 @@ export function sortValue(offer){
   if(!offer||offer.amount==null) return null;
   return offer.currency==="USD"?offer.amount*usdToArs:offer.amount;
 }
+
+// Orden de la web: primero lo más llamativo. Pesa el valor de la propiedad (el alquiler se lleva a un valor de venta aproximado),
+// que tenga pileta, terraza, vista o jardín, y cuántas fotos hay. Si no tiene precio publicado, cuenta como una intermedia.
+const LUCE=[[/(pileta|piscina) (privada|propia)/i,.7],[/pileta|piscina/i,.8],[/terraza|vista (panor|al lago|a las sierras|abierta|espectacular)|frente al lago/i,1],[/jard[ií]n|patio|parquizad|quincho/i,.5]];
+export function realce(l){
+  const valor=Math.max(0,...l.offers.filter(o=>o.available&&o.amount!=null).map(o=>(o.currency==="USD"?o.amount:o.amount/usdToArs)*(o.op==="Venta"?1:o.op==="Alquiler"?200:900/(Number(o.label.match(/(\d+) noches/i)?.[1])||1))));
+  const texto=[l.rawTitle,l.description,l.meta.join(" ")].join(" ");
+  return Math.min(5,(valor||100000)/100000)+LUCE.reduce((s,[re,n])=>s+(re.test(texto)?n:0),0)+Math.min(12,l.images.length)/12;
+}
+export const porRealce=lista=>lista.map(l=>[realce(l),l]).sort((a,b)=>b[0]-a[0]||a[1].sort-b[1].sort).map(x=>x[1]);
 
 // ---------- Textos para el cliente (sin códigos internos de unidad) ----------
 const UNIT_SEGMENT=/^(ph\s?\d+|mini-?loft\s?\d+|\d{1,2}|\d{1,2}[a-z]|\d\.º\s?[a-z]|\d[a-z](\s?\+\s?\d[a-z])+.*|unidad.*)$/i;

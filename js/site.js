@@ -1,7 +1,8 @@
 import {hasGeo, showMap} from "./map.js";
+import {ambiente, fotoFondo} from "./ambiente.js";
 import {pintarDestacadas} from "./destacadas.js";
 import {iniciarDuenos, abrirTasacion} from "./duenos.js";
-import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, cardTitle, placeOf, thumb} from "./catalog-core.js";
+import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, cardTitle, placeOf, porRealce, thumb} from "./catalog-core.js";
 
 // Link viejo que mandaba el CRM: /?propiedad=ID → /propiedad/ID
 const legacyId=new URLSearchParams(location.search).get("propiedad");
@@ -104,7 +105,7 @@ function sortList(list){
     const dir=state.sort==="menor"?1:-1;
     out.sort((a,b)=>{const va=sortValue(offerFor(a,state.op)),vb=sortValue(offerFor(b,state.op));if(va==null&&vb==null)return a.sort-b.sort;if(va==null)return 1;if(vb==null)return -1;return (va-vb)*dir;});
   }else if(state.sort==="nuevas") out.sort((a,b)=>b.created-a.created||a.sort-b.sort);
-  else out.sort((a,b)=>a.sort-b.sort);
+  else return porRealce(out);
   return out;
 }
 
@@ -165,6 +166,8 @@ function render(){
   let visible=sortList(listings.filter(l=>matches(l,false)));
   if(state.op==="Todas") visible=mergeOps(visible);
   const home=isHome(); el("destacadas").hidden=home; el("vitrina").hidden=!home;
+  // El fondo acompaña lo que se está viendo: la destacada del frente o la primera de la lista.
+  if(home) el("vitrina").fondo?.(); else {const l=TYPE_ORDER.flatMap(t=>visible.filter(x=>x.type===t&&x.images.length))[0];if(l)ambiente(fotoFondo(l),true);}
   const sorted=state.sort!=="destacadas";
   const body=sorted
     ?'<div class="pc-grid">'+visible.map(r=>cardHtml(r)).join("")+'</div>'
@@ -282,12 +285,8 @@ async function loadCatalog(){
     loaded=true; cards.classList.remove("is-loading"); render();
     const libres=mergeOps(listings.filter(l=>l.available));
     pintarDestacadas(el("vitrina"),libres,libres.length);
-    // Fondo del buscador: mosaico con fotos de propiedades disponibles (se actualiza solo).
-    const bg=document.querySelector(".hx-bg");
-    if(bg){const pics=listings.filter(l=>l.available&&l.images.length).slice(0,8).map(l=>thumb(l.images[0].url,360));
-      bg.innerHTML=pics.map(u=>'<img alt="" src="'+esc(u)+'" loading="lazy" decoding="async">').join("");bg.classList.add("on");}
     // Cotización del día para ordenar por precio mezclando pesos y dólares.
-    loadUsdRate().then(ok=>{if(ok&&(state.sort==="menor"||state.sort==="mayor"))render();});
+    loadUsdRate().then(ok=>{if(ok&&!isHome())render();});
     if(location.search&&location.hash!=="#destacadas"&&(state.q||state.type||state.op!=="Todas"))toCatalog();
     else if(location.hash==="#destacadas")toCatalog();
   }catch(error){
