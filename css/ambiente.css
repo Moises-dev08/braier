@@ -1,31 +1,23 @@
 /* Fondo difuminado con los colores de las fotos, destacadas, propietarios tocando botones y ficha sin paneles (29/12/2026).
    Se carga después de site.css. */
 [hidden]{display:none!important}
-html{background:#4f6a76}
+html{background:#5a666d}
 body.con-amb,body.con-amb:has(.dx-bar),body:has(.vitrina),body.property-page{background:transparent!important}
 body::before,body::after{display:none!important}
 /* La franja del logo, con el color de siempre */
 body .header.header{background:rgba(53,79,92,.95)!important}
-.amb{position:fixed;inset:-12vh 0;z-index:-1;overflow:hidden;background:#4f6a76;pointer-events:none}
+.amb{position:fixed;inset:-12vh 0;z-index:-1;overflow:hidden;background:#5a666d;pointer-events:none}
 .amb-par{position:absolute;inset:0;opacity:0;transition:opacity 1.1s ease;will-change:opacity}
 .amb-par.on{opacity:1}
 .amb-par i{position:absolute;background-size:cover;background-position:center;will-change:opacity,translate}
 /* El desenfoque se calcula en chico y se agranda: así no pesa al deslizar. */
 .amb-par .amb-a,.amb-par .amb-b{left:37%;top:37%;width:26%;height:26%;transform:scale(5)}
-.amb-par .amb-a{filter:blur(4.5px) saturate(1.45) brightness(var(--br,1))}
-.amb-par .amb-b{filter:blur(12px) saturate(1.8) brightness(var(--br,1));transform:rotate(180deg) scale(5.4);opacity:0}
-/* Foto real detrás del buscador: entera arriba y perdiéndose en el fondo */
-.amb-par .amb-f{left:0;right:0;top:12vh;height:74vh;-webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
-.amb-velo{position:absolute;inset:0;background:rgb(14,40,52);opacity:.45;transition:opacity 1.1s ease}
+.amb-par .amb-a{filter:blur(1.5px) saturate(.32) brightness(var(--br,1))}
+.amb-par .amb-b{filter:blur(9px) saturate(.38) brightness(var(--br,1));opacity:0}
+.amb-velo{position:absolute;inset:0;background:rgb(58,68,74);opacity:.45;transition:opacity 1.1s ease}
 
-.amb-bajo{-webkit-mask-image:linear-gradient(transparent 38%,#000 62%);mask-image:linear-gradient(transparent 38%,#000 62%)}
 
-/* Portada: buscador y destacadas en un mismo fondo */
-body:has(.vitrina) .top-social{background:transparent!important;border:0!important;box-shadow:none!important}
-body:has(.vitrina) .hx{background:transparent!important;overflow:visible}
-body:has(.vitrina) .hx::after,body:has(.vitrina) .hx-bg{display:none}
-/* Vidrio transparente: deja ver la foto y apenas la oscurece para que se lea */
-body:has(.vitrina) :is(.hx-ops,.hx-cat:not(.active),.hx-filt){background:rgba(14,40,52,.2)!important;-webkit-backdrop-filter:blur(8px) saturate(150%) brightness(.7)!important;backdrop-filter:blur(8px) saturate(150%) brightness(.7)!important}
+/* Destacadas (la franja de redes y el buscador quedan como siempre) */
 .ds-cab h2,.contact h2,.contact p,.about,.property-page .detail-wrap{text-shadow:0 1px 12px rgba(8,30,40,.35)}
 .vitrina{padding:14px 0 30px;color:#fff;overflow:clip}
 .ds-cab{max-width:1192px;margin:0 auto;padding:0 16px 12px;display:flex;justify-content:space-between;align-items:center}
@@ -40,8 +32,8 @@ body:has(.vitrina) :is(.hx-ops,.hx-cat:not(.active),.hx-filt){background:rgba(14
 .ds-carga{opacity:.5}
 /* Un poco más alta que la tarjeta: los carteles de abajo de las portadas quedan fuera o detrás del vidrio */
 .ds-foto{position:absolute;inset:0 0 auto;width:100%;height:117%;object-fit:cover}
-.ds-op{position:absolute;left:14px;top:14px;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:750;color:#fff;background:rgba(14,40,52,.24);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);box-shadow:var(--lg-edge)}
-.ds-datos{position:absolute;left:10px;right:10px;bottom:10px;display:grid;gap:5px;padding:15px 17px 16px;border-radius:21px;background:rgba(14,40,52,.24);-webkit-backdrop-filter:blur(18px) saturate(165%) brightness(.66);backdrop-filter:blur(18px) saturate(165%) brightness(.66);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.15)}
+.ds-op{position:absolute;left:14px;top:14px;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:750;color:#fff;background:rgba(38,48,54,.24);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);box-shadow:var(--lg-edge)}
+.ds-datos{position:absolute;left:10px;right:10px;bottom:10px;display:grid;gap:5px;padding:15px 17px 16px;border-radius:21px;background:rgba(38,48,54,.24);-webkit-backdrop-filter:blur(18px) saturate(165%) brightness(.66);backdrop-filter:blur(18px) saturate(165%) brightness(.66);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.15)}
 .ds-datos strong{font-size:20px;line-height:1.15;letter-spacing:-.015em}
 .ds-donde{display:flex;align-items:center;gap:5px;font-size:15px;color:#e3eef2}
 .ds-donde svg{flex:none;color:#ff9a70}
@@ -57,7 +49,7 @@ body:has(.vitrina) #destacadas .result-bar,body:has(.vitrina) #destacadas .resul
 body:has(.vitrina) #destacadas .result-bar button{color:#143F53!important}
 body:has(.vitrina) .pc{background:rgba(255,255,255,.93)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Botón flotante con el tipo de propiedad: vidrio transparente, también cuando pasa por encima de una tarjeta blanca */
-body:has(.vitrina) .pc-gtitle.pc-gtitle{color:#fff!important;background:rgba(14,40,52,.26)!important;-webkit-backdrop-filter:blur(12px) saturate(165%) brightness(.6)!important;backdrop-filter:blur(12px) saturate(165%) brightness(.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.2),0 6px 20px rgba(8,30,40,.18)!important}
+body:has(.vitrina) .pc-gtitle.pc-gtitle{color:#fff!important;background:rgba(38,48,54,.26)!important;-webkit-backdrop-filter:blur(12px) saturate(165%) brightness(.6)!important;backdrop-filter:blur(12px) saturate(165%) brightness(.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.2),0 6px 20px rgba(8,30,40,.18)!important}
 body:has(.vitrina) .pc-gtitle .pc-gn{background:rgba(255,255,255,.2)!important;color:#fff!important}
 @media(prefers-reduced-transparency:reduce){body:has(.vitrina) .pc-gtitle.pc-gtitle{background:#354f5c!important}}
 body:has(.vitrina) .alert-box{background:rgba(255,255,255,.93)!important}
@@ -134,7 +126,7 @@ html .property-page .detail-panel.detail-panel,html .property-page .detail-card.
 .property-page .similar-body strong,.property-page .similar-body span{color:#fff!important}.property-page .similar-body small{color:#dbe8ed!important}
 .property-page .detail-missing,.property-page .detail-missing h1,.property-page .detail-missing p{color:#fff!important}
 .property-page .detail-gallery,.property-page .detail-thumbs{background:none!important;box-shadow:none!important;border:0!important}
-.property-page .dx-bar{background:rgba(14,40,52,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 -10px 30px rgba(3,16,22,.3)!important}.property-page .dx-bar-price small{color:#cfe0e6}.property-page .dx-bar-price strong{color:#fff}
+.property-page .dx-bar{background:rgba(38,48,54,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 -10px 30px rgba(3,16,22,.3)!important}.property-page .dx-bar-price small{color:#cfe0e6}.property-page .dx-bar-price strong{color:#fff}
 @media(max-width:900px){
   .property-page .detail-grid{grid-template-columns:minmax(0,1fr)!important}
   .property-page .detail-wrap{padding-top:0!important}

@@ -29,7 +29,7 @@ export function pintarDestacadas(sec, lista, total){
   const mirar=()=>{pide=false; if(!tira.clientWidth) return;
     // En la compu entran varias: en las puntas manda la primera o la última.
     const fin=tira.scrollWidth-tira.clientWidth, k=tira.scrollLeft<8?0:tira.scrollLeft>fin-8?items.length-1:centro();
-    if(k===cual) return; cual=k; puntos.forEach((p,i)=>p.classList.toggle("on",i===k)); items.forEach((x,i)=>x.classList.toggle("on",i===k)); ambiente(fotoFondo(L[k]),true);};
+    if(k===cual) return; cual=k; puntos.forEach((p,i)=>p.classList.toggle("on",i===k)); items.forEach((x,i)=>x.classList.toggle("on",i===k)); ambiente(fotoFondo(L[k]));};
   sec.fondo=()=>{cual=-1;mirar();};
   tira.addEventListener("scroll",()=>{if(!pide){pide=true;requestAnimationFrame(mirar);}},{passive:true});
   sec.querySelectorAll("[data-ds]").forEach(b=>b.addEventListener("click",()=>{const k=Math.max(0,Math.min(items.length-1,cual+Number(b.dataset.ds)));tira.scrollTo({left:items[k].offsetLeft-(tira.clientWidth-items[k].clientWidth)/2,behavior:"smooth"});}));
