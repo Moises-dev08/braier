@@ -203,7 +203,7 @@ html .property-page .detail-panel.detail-panel,html .property-page .detail-card.
 @media(max-width:760px){body:has(.vitrina) .footer.footer,.property-page .footer.footer{padding-right:96px!important}}.footer .foot-admin{margin-left:auto;color:inherit;opacity:.6;font-weight:600;font-size:12.5px;padding:10px 0}
 @media(min-width:761px){.footer.footer{max-width:1192px;margin:0 auto;padding-right:100px!important}}
 /* Fondo del buscador: el lago en gris oscuro y desenfocado; botones en vidrio negro */
-.hx .hx-bg{display:block;inset:0;background:#2b3033 url(/media/ui/buscador-a.jpg) center/cover}
+.hx .hx-bg{display:block;inset:0;background:#2b3033 url(/media/ui/buscador-fondo.jpg) center/cover}
 .hx.hx::after{background:linear-gradient(180deg,rgba(20,23,26,.36),rgba(20,23,26,.42) 60%,rgba(20,23,26,.6))}
 .hx.hx{--vn-fondo:rgba(9,11,13,.5);--vn-filtro:blur(14px) saturate(110%) brightness(.6);--vn-borde:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.1),0 6px 16px rgba(0,0,0,.24)}
 .hx .hx-op.active,.hx .hx-cat.active,.hx .hx-filt.active,.hx .hx-filt.has-active{color:#1b2024!important}.hx .hx-go{background:#1b2024}
