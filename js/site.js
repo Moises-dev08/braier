@@ -176,7 +176,7 @@ function mergeOps(list){
 // Dentro de cada grupo, primero las que tienen fotos.
 const photosFirst=list=>[...list.filter(l=>l.images.length),...list.filter(l=>!l.images.length)];
 function groupHtml(type, rows){
-  return '<section class="pc-group" data-property-type="'+esc(type)+'"><h3 class="pc-gtitle">'+esc(type)+'<span class="pc-gn">'+rows.length+'</span></h3><div class="pc-grid">'+rows.map(r=>cardHtml(r)).join("")+'</div></section>';
+  return '<section class="pc-group" data-property-type="'+esc(type)+'"><h3 class="pc-gtitle">'+esc(type)+'</h3><div class="pc-grid">'+rows.map(r=>cardHtml(r)).join("")+'</div></section>';
 }
 function render(){
   if(!loaded) return;
@@ -191,25 +191,24 @@ function render(){
   const body=sorted
     ?'<div class="pc-grid">'+visible.map(r=>cardHtml(r)).join("")+'</div>'
     :TYPE_ORDER.map(t=>[t,photosFirst(visible.filter(l=>l.type===t))]).filter(([,r])=>r.length).map(([t,r])=>groupHtml(t,r)).join("");
-  const label=visible.length===1?"1 propiedad":visible.length+" propiedades";
   cards.innerHTML=visible.length?'<div class="pc-list">'+body+'</div>':"";
   emptyState.hidden=visible.length!==0;
   const active=[state.op!=="Todas"?(state.op==="Venta"?"En venta":state.op==="Alquiler"?"En alquiler":"Temporario"):"",state.type,state.zona,state.dorm?state.dorm+"+ dorm.":"",state.max||state.min?rangoTxt(state.min,state.max,state.cur).replace(/^./,c=>c.toLowerCase()):"",state.q?"“"+state.q+"”":""].filter(Boolean);
-  // Sin filtros no hace falta la línea de total: cada grupo muestra su cantidad (ahorra espacio arriba).
-  resultBar.innerHTML=(active.length||sorted)?'<span><strong>'+label+'</strong>'+(active.length?' · '+esc(active.join(" · ")):'')+'</span>'+(active.length?'<button type="button" data-show-all="bar">Limpiar filtros</button>':''):'';
+  // No se dicen cantidades en ningún lado: es información para la competencia (pedido de Uriel, 29/12/2026).
+  resultBar.innerHTML=active.length?'<span><strong>'+esc(active[0].replace(/^./,c=>c.toUpperCase()))+'</strong>'+active.slice(1).map(a=>' · '+esc(a)).join("")+'</span><button type="button" data-show-all="bar">Limpiar filtros</button>':'';
   renderAlert(active);
   // No disponibles (alquiladas / reservadas): al final, plegadas.
   const rented=listings.filter(l=>!matches(l,false)&&matches(l,true));
   rentedBox.hidden=!rented.length;
   if(rented.length){
     const cnt={a:0,v:0,r:0}; rented.forEach(l=>cnt[stampOf(l).k]++);
-    const parts=[cnt.a&&cnt.a+(cnt.a>1?" alquiladas":" alquilada"),cnt.v&&cnt.v+(cnt.v>1?" vendidas":" vendida"),cnt.r&&cnt.r+(cnt.r>1?" reservadas":" reservada")].filter(Boolean);
+    const parts=[cnt.a&&"Alquiladas",cnt.v&&"Vendidas",cnt.r&&"Reservadas"].filter(Boolean);
     rentedBox.querySelector("summary span").innerHTML='Ya no disponibles<em>'+parts.join(" · ")+'</em>';
     const showAll=rentedBox.dataset.all==="1", LIM=6;
     rentedBox.querySelector(".rented-grid").innerHTML=rented.slice(0,showAll?rented.length:LIM).map(r=>cardHtml(r,true)).join("");
     rentedBox.querySelector(".rented-more")?.remove();
     if(!showAll&&rented.length>LIM){
-      const b=document.createElement("button");b.type="button";b.className="rented-more";b.textContent="Ver las "+(rented.length-LIM)+" restantes";
+      const b=document.createElement("button");b.type="button";b.className="rented-more";b.textContent="Ver más";
       b.addEventListener("click",()=>{rentedBox.dataset.all="1";render();});
       rentedBox.appendChild(b);
     }
@@ -304,7 +303,7 @@ async function loadCatalog(){
       +'<optgroup label="Barrios">'+zonas.map(z=>'<option value="'+esc(z)+'">'+esc(z)+'</option>').join("")+'</optgroup>';
     loaded=true; cards.classList.remove("is-loading"); render();
     const libres=mergeOps(listings.filter(l=>l.available));
-    pintarDestacadas(el("vitrina"),libres,libres.length);
+    pintarDestacadas(el("vitrina"),libres);
     // Fondo del buscador: mosaico con fotos de propiedades disponibles (se actualiza solo).
     const bg=document.querySelector(".hx-bg");
     if(bg){const pics=listings.filter(l=>l.available&&l.images.length).slice(0,8).map(l=>thumb(l.images[0].url,360));
