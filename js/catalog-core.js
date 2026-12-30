@@ -307,7 +307,11 @@ export function placeholderHtml(type, label="Fotos próximamente"){
 
 // Texto limpio para el mapa de la ficha: sin piso, depto, "al 4800", emojis ni "Córdoba Capital",
 // y siempre con "Córdoba, Argentina" para que el mapa nunca muestre el mundo entero.
+// Lugares que Google confunde con el pueblo de al lado: punto fijo en el centro del country (dato público, no la casa).
+const MAP_LUGARES=[[/puerto del? [aá]guila/i,"-31.8393,-64.5545"]];
 export function mapQueryOf(location){
+  const fijo=MAP_LUGARES.find(([re])=>re.test(String(location||"")));
+  if(fijo) return fijo[1];
   const parts=String(location||"").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,"").split(/\s*[·|]\s*/);
   const keep=[];
   for(let seg of parts){
