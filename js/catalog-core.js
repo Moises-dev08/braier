@@ -110,6 +110,25 @@ export function clientTitle(row, facts){
 }
 
 // ---------- Armado de fichas ----------
+// El texto de relleno viejo nunca se muestra: confunde al cliente.
+function notaLimpia(t){t=String(t||"").trim(); return /^informaci[oó]n\s+pr[oó]ximamente\.?$/i.test(t)?"":t;}
+// Expensas del CRM (monto o "No paga"), por operación. Si la nota vieja también habla de expensas, manda el CRM y de la nota queda solo la aclaración.
+function ponerExpensas(o,valor){
+  valor=String(valor||"").trim(); if(!valor) return;
+  if(/^no paga/i.test(valor)) o.exp={n:0,t:"Sin expensas"};
+  else{const n=Number(valor.replace(/\D/g,"")); if(!(n>=1000)) return; o.exp={n,t:"$"+n.toLocaleString("es-AR")+" aprox."};}
+  if(/^expensas/i.test(o.note)){
+    const m=o.note.match(/^expensas[^$]*\$\s?\d[\d.]*\d(.*)$/is), extra=m?m[1].replace(/aproximadamente/i,"").replace(/^[\s.,]+|[\s.]+$/g,""):"";
+    o.note=""; if(o.exp.n&&extra&&!/\$/.test(extra)) o.exp.t+=(extra[0]==="("?" ":", ")+extra;
+  }
+}
+// El renglón de abajo del precio: "Expensas: $120.000 aprox."
+export function expLine(l){
+  const disp=l.offers.filter(o=>o.available), list=disp.length?disp:l.offers, con=list.filter(o=>o.exp);
+  if(!con.length) return "";
+  if(con.length===list.length&&con.every(o=>o.exp.t===con[0].exp.t)) return con[0].exp.n?"Expensas: "+con[0].exp.t:con[0].exp.t;
+  return "Expensas: "+con.map(o=>OP_LABEL[o.op]+" "+(o.exp.n?o.exp.t:"no paga")).join(" · ");
+}
 function offersOf(row){
   return allOffersOf(row).filter(o=>!HIDDEN_STATUS.test(o.status));
 }
@@ -121,7 +140,7 @@ function allOffersOf(row){
     const label=priceLabel(data.price_label|| (ops.length===1?row.price_label:"") || "");
     const status=String(data.commercial_status||row.commercial_status||"Disponible");
     const {amount,currency}=parsePrice(label);
-    return {op,label,status,available:!NOT_AVAILABLE.test(status),amount,currency,contract:data.contract||"",rowId:row.id,description:data.description||row.description||"",features:Array.isArray(data.features)?data.features:[],meta:Array.isArray(data.meta)?data.meta:[]};
+    return {op,label,status,available:!NOT_AVAILABLE.test(status),amount,currency,contract:data.contract||"",note:notaLimpia(data.note!=null?data.note:row.note),rowId:row.id,description:data.description||row.description||"",features:Array.isArray(data.features)?data.features:[],meta:Array.isArray(data.meta)?data.meta:[]};
   });
 }
 function factsOf(row, facetRows){
@@ -166,14 +185,14 @@ export function buildListings(rows, facetRows=[]){
       byPhotos.forEach(r=>[...(r.braier_property_images||[])].sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).forEach(img=>{if(img.url&&!seen.has(img.url)){seen.add(img.url);images.push(img);}}));
       const offers=OPS.flatMap(op=>set.flatMap(offersOf).filter(o=>o.op===op).slice(0,1));
       // Cartelitos que vienen del CRM: "Ingreso inmediato" y "Bajó de precio" (por operación).
-      offers.forEach(o=>{const f=facetRows.find(x=>x.property_id===o.rowId&&x.operation===o.op)||{};o.inmediato=f.ingreso_inmediato===true;o.bajo=f.bajo_precio===true;});
+      offers.forEach(o=>{const f=facetRows.find(x=>x.property_id===o.rowId&&x.operation===o.op)||{};o.inmediato=f.ingreso_inmediato===true;o.bajo=f.bajo_precio===true;ponerExpensas(o,f.expensas);});
       const badges=[...new Set(set.flatMap(r=>r.badges||[]).filter(b=>!/alquilad|reservad|vendid/i.test(b)))];
       const base={
         id:main.id, ids:set.map(r=>r.id), raw:main, rows:set,
         type:main.property_type, title:clientTitle(main,facts), rawTitle:main.card_title||main.title||"",
         location:cleanLocation(main.location), facts, images, offers, badges,
         available:offers.some(o=>o.available),
-        note:main.note||"", sort:Math.min(...set.map(r=>r.sort_order??999)),
+        note:offers.map(o=>o.note).filter(Boolean)[0]||"", sort:Math.min(...set.map(r=>r.sort_order??999)),
         created:Math.max(...set.map(r=>Date.parse(r.created_at)||0)),
         description:main.description||"", features:main.features||[], meta:main.meta||[],
         contract:set.map(r=>r.contract).filter(Boolean)[0]||"",
@@ -186,7 +205,7 @@ export function buildListings(rows, facetRows=[]){
           const id=main.id+"~"+o.op.toLowerCase();
           const mine=[o.rowId].filter(r=>!claimed.has(r)); mine.forEach(r=>claimed.add(r));
           const rest=i===offers.length-1?base.ids.filter(r=>!claimed.has(r)):[];
-          listings.push({...base,id,ids:[id,...mine,...rest],offers:[o],available:o.available,
+          listings.push({...base,id,ids:[id,...mine,...rest],offers:[o],note:o.note,available:o.available,
             description:o.description||base.description,features:o.features.length?o.features:base.features,meta:o.meta.length?o.meta:base.meta,
             contract:o.contract||base.contract});
         });

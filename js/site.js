@@ -2,7 +2,7 @@ import {hasGeo, showMap} from "./map.js";
 import {ambiente, fotoFondo} from "./ambiente.js";
 import {pintarDestacadas} from "./destacadas.js";
 import {iniciarDuenos, abrirTasacion} from "./duenos.js";
-import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, cardTitle, placeOf, porRealce, thumb} from "./catalog-core.js";
+import {fetchListings, TYPE_ORDER, OP_LABEL, ZONA_GRUPOS, esc, norm, offerFor, sortValue, propertyUrl, placeholderHtml, sendContact, loadUsdRate, listingBadges, cardTitle, placeOf, porRealce, thumb, expLine} from "./catalog-core.js";
 
 // Link viejo que mandaba el CRM: /?propiedad=ID → /propiedad/ID
 const legacyId=new URLSearchParams(location.search).get("propiedad");
@@ -155,10 +155,10 @@ function cardHtml(l, rented=false){
   if(l.facts.banos)facts.push(l.facts.banos+" baño"+(l.facts.banos>1?"s":""));
   if(l.facts.m2)facts.push(l.facts.m2+" m²");
   if(l.facts.cochera)facts.push("Cochera");
-  const note=l.note&&!rented?'<div class="pc-note">'+esc(l.note)+'</div>':'';
+  const ex=rented?"":expLine(l), exp=ex?'<div class="pc-exp">'+esc(ex)+'</div>':"", note=(l.note&&!rented?'<div class="pc-note">'+esc(l.note)+'</div>':'');
   return '<article class="pc'+(rented?' pc-rented':'')+(imgs.length?'':' pc-nophoto')+'" data-href="'+url+'" data-property-id="'+esc(l.id)+'">'
     +'<div class="pc-media">'+media+(rented?(()=>{const s=stampOf(l);return '<span class="pc-stamp st-'+s.k+'">'+s.t+'</span>';})():'')+'<div class="pc-tags">'+ops+flags+'</div></div>'
-    +'<div class="pc-body"><div class="pc-fila">'+(rented?'<span></span>':priceBlock(l))+'<a class="pc-abrir" href="'+url+'" aria-label="Abrir '+esc(cardTitle(l))+'">Abrir<i aria-hidden="true">›</i></a></div>'
+    +'<div class="pc-body"><div class="pc-fila">'+(rented?'<span></span>':priceBlock(l))+'<a class="pc-abrir" href="'+url+'" aria-label="Abrir '+esc(cardTitle(l))+'">Abrir<i aria-hidden="true">›</i></a></div>'+exp
       +'<h3 class="pc-title"><a href="'+url+'">'+esc(cardTitle(l))+'</a></h3>'
       +(placeOf(l)?'<div class="pc-place"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>'+esc(placeOf(l))+'</span></div>':'')
       +(facts.length?'<div class="pc-facts">'+facts.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':'')

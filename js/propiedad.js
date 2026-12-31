@@ -1,4 +1,4 @@
-import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, whereOf, shortTitle, cardTitle, placeOf, thumb, mapQueryOf} from "./catalog-core.js";
+import {fetchListings, OP_LABEL, esc, sortValue, propertyUrl, waLink, placeholderHtml, sendContact, listingBadges, petsText, ageText, whereOf, shortTitle, cardTitle, placeOf, thumb, mapQueryOf, expLine} from "./catalog-core.js";
 import {ambiente} from "./ambiente.js";
 
 const root=document.getElementById("detail");
@@ -61,6 +61,7 @@ function structured(text, features){
 // Cuenta del mes: solo alquileres en pesos con precio cerrado y expensas que ya figuran en la web. Si falta algo, no se muestra.
 export function cuentaMes(l){
   const o=l.offers.find(x=>x.available&&x.op==="Alquiler"); if(!o||o.currency!=="ARS"||!o.amount||/desde|aprox/i.test(o.label)) return null;
+  if(o.exp) return o.exp.n?{alquiler:o.amount,expensas:o.exp.n}:null;
   const m=(String(l.note||"")+"\n"+String(l.description||"")).match(/expensas[^$\n]{0,40}\$\s?(\d[\d.]*)(?!\s*(?:y|a|-)\s*\$)/i);
   const e=m?Number(m[1].replace(/\./g,"")):0; return e?{alquiler:o.amount,expensas:e}:null;
 }
@@ -152,6 +153,7 @@ function render(l, all){
         +'<h1>'+esc(cardTitle(l))+'</h1>'
         +(place?'<p class="detail-location">'+pin+esc(place)+'</p>':'')
         +'<div class="detail-prices'+(offers.length>1?' multi':'')+'">'+offers.map(o=>'<div>'+(offers.length>1?'<small>'+esc(OP_LABEL[o.op])+'</small>':'')+'<strong>'+esc(o.label)+'</strong></div>').join("")+'</div>'
+        +(expLine(l)?'<p class="detail-exp">'+esc(expLine(l))+'</p>':'')
         +(l.note?'<p class="detail-note">'+esc(l.note)+'</p>':'')
         +(facts.length?'<ul class="dx-icons">'+facts.map(([i,v])=>'<li><span aria-hidden="true">'+i+'</span>'+esc(v)+'</li>').join("")+'</ul>':'')
         +(alquila&&l.contract?'<p class="detail-contract">'+esc(l.contract)+'</p>':'')
