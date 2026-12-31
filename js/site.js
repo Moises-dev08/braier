@@ -154,7 +154,7 @@ function cardHtml(l, rented=false){
   if(l.facts.dorm&&l.type!=="Locales")facts.push(l.facts.dorm+" dorm.");
   if(l.facts.banos)facts.push(l.facts.banos+" baño"+(l.facts.banos>1?"s":""));
   if(l.facts.m2)facts.push(l.facts.m2+" m²");
-  if(l.facts.cochera)facts.push("Cochera");
+  if(l.facts.cochera)facts.push(l.facts.cocheraTxt||"Cochera");
   const ex=rented?"":expLine(l), exp=ex?'<div class="pc-exp">'+esc(ex)+'</div>':"", note=(l.note&&!rented?'<div class="pc-note">'+esc(l.note)+'</div>':'');
   return '<article class="pc'+(rented?' pc-rented':'')+(imgs.length?'':' pc-nophoto')+'" data-href="'+url+'" data-property-id="'+esc(l.id)+'">'
     +'<div class="pc-media">'+media+(rented?(()=>{const s=stampOf(l);return '<span class="pc-stamp st-'+s.k+'">'+s.t+'</span>';})():'')+'<div class="pc-tags">'+ops+flags+'</div></div>'

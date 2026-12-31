@@ -29,11 +29,20 @@ const IC={
   m2:ic('<path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/>'),
   auto:ic('<path d="M4 16.500v-3.800a2 2 0 0 1 1.200-1.800L6 10.500l1.500-3.700A2 2 0 0 1 9.400 5.500h5.200a2 2 0 0 1 1.900 1.300l1.500 3.700.8.400a2 2 0 0 1 1.200 1.800v3.800zM6 10.500h12M5.500 16.500v2M18.500 16.500v2M7.500 13.500h1M15.500 13.500h1"/>'),
   mascota:ic('<path d="M12 12.500c-2.500 0-5 2.600-5 4.800 0 1.500 1.200 2.200 2.500 2.200 1 0 1.600-.5 2.500-.5s1.500.5 2.500.5c1.300 0 2.500-.7 2.500-2.200 0-2.200-2.500-4.800-5-4.800z"/><ellipse cx="9" cy="6.500" rx="1.500" ry="2"/><ellipse cx="15" cy="6.500" rx="1.500" ry="2"/><ellipse cx="5" cy="11" rx="1.400" ry="1.800"/><ellipse cx="19" cy="11" rx="1.400" ry="1.800"/>'),
+  piso:ic('<path d="M6 20V5.500A1.500 1.500 0 0 1 7.500 4h9A1.500 1.500 0 0 1 18 5.500V20M4 20h16M10 8h.01M14 8h.01M10 12h.01M14 12h.01M10.500 20v-3.500h3V20"/>'),
+  orient:ic('<circle cx="12" cy="12" r="8.500"/><path d="M15.200 8.800l-1.900 4.500-4.500 1.900 1.900-4.500z"/>'),
   anos:ic('<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v3.500M15.500 3.500v3.500"/>'),
 };
 const EMOJI=/^(\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
 const niceHead=t=>{t=t.replace(/:$/,"").trim().toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1);};
+// Requisitos, garantías, gastos de ingreso, contrato y ajuste se pasan por WhatsApp: no van en la web aunque estén en el texto del CRM.
+const CONDICION=/^(contrato|plazo|ajuste|actualizaci[oó]n (trimestral|semestral|cuatrimestral|anual|por)|requisitos?|garant[ií]as?|garantes?|gastos? (de|para) ingres|honorarios|sellado|dep[oó]sito (de|en) garant|(un )?mes de dep[oó]sito|recibos? de sueldo|para ingresar)/i;
+function sinCondiciones(text){
+  return String(text||"").split("\n").filter(l=>!CONDICION.test(l.trim().replace(BULLET,"").replace(EMOJI,"")))
+    .map(l=>/^\s*(precio y )?condiciones( y requisitos)?( (de|del) [a-záéíóúñ]+)?:?\s*$/i.test(l)?"PRECIO Y GASTOS":l).join("\n");
+}
 function structured(text, features){
+  text=sinCondiciones(text); features=(features||[]).filter(f=>!CONDICION.test(String(f).trim().replace(EMOJI,"")));
   const intro=[], secs=[]; let cur=null;
   const newSec=title=>{cur={title:niceHead(title),parts:[],n:0};secs.push(cur);};
   String(text||"").split(/\n{2,}/).forEach(block=>{
@@ -108,8 +117,11 @@ function render(l, all){
   const facts=[];
   if(l.facts.dorm&&l.type!=="Locales")facts.push([IC.cama,l.facts.dorm+" dorm."]);
   if(l.facts.banos)facts.push([IC.bano,l.facts.banos+" baño"+(l.facts.banos>1?"s":"")]);
-  if(l.facts.m2)facts.push([IC.m2,l.facts.m2+" m²"]);
-  if(l.facts.cochera)facts.push([IC.auto,"Cochera"]);
+  if(l.facts.m2)facts.push([IC.m2,l.facts.m2+" m²"+(l.facts.tot>l.facts.m2?" cubiertos":"")]);
+  if(l.facts.tot>(l.facts.m2||0))facts.push([IC.m2,l.facts.tot+" m² totales"]);
+  if(l.facts.cochera)facts.push([IC.auto,l.facts.cocheraTxt||"Cochera"]);
+  if(l.facts.piso)facts.push([IC.piso,/^\d+[.º°]*$/.test(l.facts.piso)?"Piso "+parseInt(l.facts.piso,10):l.facts.piso]);
+  if(l.facts.orientacion)facts.push([IC.orient,l.facts.orientacion]);
   if(alquila&&petsText(l.facts.mascotas))facts.push([IC.mascota,petsText(l.facts.mascotas)]);
   if(ageText(l.facts.antiguedad))facts.push([IC.anos,ageText(l.facts.antiguedad)]);
   // El barrio ya va en el título y la calle debajo: no se repite acá.
@@ -156,7 +168,6 @@ function render(l, all){
         +(expLine(l)?'<p class="detail-exp">'+esc(expLine(l))+'</p>':'')
         +(l.note?'<p class="detail-note">'+esc(l.note)+'</p>':'')
         +(facts.length?'<ul class="dx-icons">'+facts.map(([i,v])=>'<li><span aria-hidden="true">'+i+'</span>'+esc(v)+'</li>').join("")+'</ul>':'')
-        +(alquila&&l.contract?'<p class="detail-contract">'+esc(l.contract)+'</p>':'')
         +'<div class="dp-actions"><a class="property-contact" id="consultBtn" href="'+waLink(waText)+'" target="_blank" rel="noopener">'+waIcon+'Consultar por WhatsApp</a>'
         +'<button class="detail-share" type="button" aria-label="Compartir esta propiedad" title="Compartir">'+shareIcon+'</button></div>'
       +'</div></aside>'

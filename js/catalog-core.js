@@ -153,7 +153,9 @@ function factsOf(row, facetRows){
     dorm:num(pick("dormitorios"),/(\d+)\s*dormitorio/i),
     banos:num(pick("banos"),/(\d+)\s*baño/i),
     m2:num(pick("sup_cubierta"),/(\d+)\s*m²/i),
-    cochera:/^(s[ií]|\d)/i.test(pick("cochera"))||/cochera/i.test(meta),
+    cochera:/^(s[ií](?!n)|\d|cochera|cubierta|incluida|opcional|estacionamiento)/i.test(pick("cochera"))||(!pick("cochera")&&/cochera/i.test(meta)),
+    cocheraTxt:/^estacionamiento/i.test(pick("cochera"))?"Estacionamiento":/^opcional/i.test(pick("cochera"))?"Cochera opcional":"",
+    tot:Number((pick("sup_total").match(/\d+/)||[])[0])||null, piso:pick("piso"), orientacion:pick("orientacion"),
     mascotas:pick("mascotas"),
     antiguedad:pick("antiguedad"),
     // Ubicación para el mapa: solo si está cargada y confirmada. geo = "exacta" (dirección) o "barrio" (aproximada).
